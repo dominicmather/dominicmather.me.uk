@@ -1,0 +1,26 @@
+/* Page-level styles. Imported by src/main.ts, and Vite bundles it for us. */
+
+/* Remove the default browser margin and make the page exactly one screen,
+   with no scrollbars: a game should never scroll. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+
+  /* Same colour as the 3D scene's background (see main.ts), so there is no
+     flash of a different colour while the page loads. */
+  background: #05070d;
+}
+
+/* The container fills the whole window. */
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+/* A <canvas> is "inline" by default, which leaves a few pixels of gap
+   underneath it. Making it a block removes that gap. */
+canvas {
+  display: block;
+}

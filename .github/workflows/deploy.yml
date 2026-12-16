@@ -1,0 +1,77 @@
+# Deploys the game to GitHub Pages every time you push to the `main` branch.
+#
+# If you know AWS CDK, think of this as a small pipeline:
+#   build job  : checks the code, builds it, and uploads the result
+#   deploy job : publishes what the build job uploaded
+#
+# ONE-OFF SETUP (done in the GitHub website, not in this file):
+#   Repository -> Settings -> Pages -> Build and deployment -> Source:
+#   choose "GitHub Actions".
+#
+# The action versions below were current at the time of writing. If GitHub
+# warns about an old one, raise the number (for example @v7 to @v8).
+
+name: Deploy to GitHub Pages
+
+on:
+  # Run on every push to main...
+  push:
+    branches: ['main']
+  # ...and allow running it by hand from the repository's "Actions" tab.
+  workflow_dispatch:
+
+# The workflow gets a temporary token. Grant it only what it needs.
+permissions:
+  contents: read # read the code
+  pages: write # publish to Pages
+  id-token: write # prove to Pages that this workflow is the one publishing
+
+# Never run two deployments at once. If a newer push arrives, the older run
+# is allowed to finish first.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm # reuse downloaded packages between runs to save time
+
+      # `npm ci` installs exactly what package-lock.json says (like a
+      # lockfile install in CDK), so builds are reproducible.
+      - name: Install dependencies
+        run: npm ci
+
+      # Fail early if there are type errors.
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Set up Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload the built site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build # wait for the build job to finish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
