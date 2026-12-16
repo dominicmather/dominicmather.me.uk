@@ -33,12 +33,12 @@ Edit `src/main.ts` and save: the browser updates instantly.
    workflow in `.github/workflows/deploy.yml` builds and publishes the site.
 4. Your site appears at `https://<user>.github.io/<repo>/`.
 
-**The previous homepage is kept.** Everything the site served before this
-project (the original page, favicons, avatar and web manifest) now lives in
-`public/`. Vite copies that folder to the site root unchanged, so the old page
-is still available at `/home.html` and the icons are still at their old
-addresses. The game itself is the new front page. Delete `public/home.html`
-whenever you no longer want the old page.
+**The previous homepage is gone.** The original page and its assets (favicons,
+avatar and web manifest) were removed when this project replaced it, and the
+game is now the front page. They are still in the git history if you ever want
+them back. Until a new icon is added, the browser tab shows a default icon.
+(Static files that should be copied to the site root unchanged, such as an
+icon, go in a `public/` folder, which Vite handles automatically.)
 
 This repository already deployed through GitHub Actions, so the Pages source
 and the custom domain settings need no change. The new workflow
@@ -49,8 +49,6 @@ minified and published the files as they were.
 
 ```
 index.html                  The page: one empty <div> and one <script>
-public/                     Files copied to the site root unchanged
-public/home.html            The previous homepage, kept at /home.html
 src/main.ts                 The game code (heavily commented)
 src/style.css               Page styles
 vite.config.ts              Build tool settings
