@@ -1,0 +1,10 @@
+# Installed packages. Recreated by `npm ci`, never committed.
+node_modules/
+
+# The built site. Recreated by `npm run build`; GitHub Actions builds it for us.
+dist/
+
+# Editor and operating system clutter
+.DS_Store
+.vscode/
+.idea/
