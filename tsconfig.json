@@ -1,0 +1,42 @@
+{
+  // TypeScript configuration.
+  //
+  // Vite compiles our TypeScript very quickly, but it does NOT check types.
+  // Type checking is done by running `tsc --noEmit` (see "typecheck" in
+  // package.json). "noEmit" means: check the code, but don't write any .js
+  // files, because Vite is the one that produces the final output.
+  "compilerOptions": {
+    // Which JavaScript features the output may use. Modern browsers all
+    // support ES2022, so there is no need to translate to older syntax.
+    "target": "ES2022",
+
+    // We write ES modules (import / export), and a bundler (Vite) resolves them.
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+
+    // Built-in type definitions: modern JavaScript plus the browser (DOM).
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+
+    // Adds types for Vite-specific imports, such as `import './style.css'`.
+    "types": ["vite/client"],
+
+    // "strict" switches on all the safety checks. This is the same setting
+    // you will be used to from CDK projects. Keep it on.
+    "strict": true,
+
+    // Extra tidiness checks: flag variables and parameters nothing uses.
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    // Each file is compiled on its own by Vite, so every file must be
+    // understandable in isolation. This flag makes TypeScript enforce that.
+    "isolatedModules": true,
+
+    // Skip type-checking inside node_modules; we trust the libraries.
+    "skipLibCheck": true,
+
+    "noEmit": true
+  },
+  "include": ["src", "vite.config.ts"]
+}
