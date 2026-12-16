@@ -1,0 +1,77 @@
+# Dependabot configuration.
+#
+# Dependabot is GitHub's built-in helper that keeps dependencies up to date.
+# It is two separate features, and it helps to know which does what:
+#
+#   Version updates   : THIS FILE. On a schedule, Dependabot checks for newer
+#                       versions of what we depend on and opens a pull request
+#                       for each. Without this file it does nothing.
+#
+#   Alerts and        : Switched on in the repository SETTINGS, not in a file:
+#   security updates    Settings -> Advanced Security (or "Code security")
+#                       -> enable "Dependency graph", "Dependabot alerts" and
+#                       "Dependabot security updates".
+#                       Alerts warn you when a dependency has a known
+#                       vulnerability. Security updates then open a pull
+#                       request that fixes it straight away, whatever the
+#                       schedule below says.
+#
+# If you know AWS CDK, this is like a scheduled job that raises a PR to bump
+# the versions in package.json and package-lock.json for you. You review each
+# PR as normal; the deploy workflow type checks and builds it before you merge.
+#
+# Docs: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+
+version: 2
+
+updates:
+  # --- 1. npm packages: three, vite, typescript and their type definitions ---
+  # Dependabot looks for package.json in `directory`. Until the game project is
+  # merged there is no package.json, and the check simply finds nothing.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/London
+    # A cap on how many update PRs can be open at once, so a busy week
+    # never floods the repository.
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    # Groups combine several updates into ONE pull request. An update goes
+    # into the FIRST group that matches it, so the order below matters.
+    groups:
+      # three and its type definitions must always move together, and Three.js
+      # often changes things in minor releases (its version numbers start 0.),
+      # so every kind of update to them gets its own PR to read carefully.
+      three:
+        patterns:
+          - three
+          - '@types/three'
+      # Everything else: small, safe updates (minor and patch) share one PR.
+      # Major updates are NOT grouped, so each arrives as its own PR with its
+      # own release notes to read.
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # --- 2. GitHub Actions: the versions used in .github/workflows/ ---
+  # Lines such as `uses: actions/checkout@v7` are dependencies too. Keeping
+  # them current avoids deprecation warnings and picks up security fixes.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '07:00'
+      timezone: Europe/London
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    groups:
+      github-actions:
+        patterns:
+          - '*'
