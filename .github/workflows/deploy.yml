@@ -54,6 +54,10 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
+      # Run the unit tests (small checks of the maths helpers).
+      - name: Run tests
+        run: npm test
+
       - name: Build
         run: npm run build
 
