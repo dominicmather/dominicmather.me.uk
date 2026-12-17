@@ -3,11 +3,15 @@
 Plain-words definitions, with comparisons to backend and CDK work where there
 is one. New terms get added as each milestone introduces them.
 
+**Action.** One of the four pad buttons (A, B, Select, Start). Game code reacts to actions, not to physical keys, so keyboard, touch and later gamepad can all drive the same game.
+
 **Bundler.** A tool that combines many source files into a few optimised ones
 for the browser. Vite is our bundler.
 
 **Canvas.** An HTML element (`<canvas>`) that code can draw pixels onto. Three.js
 draws the 3D scene onto one.
+
+**Ease-out.** Movement that starts fast and slows to a stop, like a ball rolling to rest. Feels natural, and is why camera turns look smooth rather than mechanical.
 
 **Frame.** One drawn picture. A game redraws about 60 frames per second.
 
@@ -15,6 +19,8 @@ draws the 3D scene onto one.
 the number of frames, so the speed is the same on slow and fast screens.
 
 **Geometry.** The shape of a 3D object: its corners (vertices) and faces.
+
+**Isometric.** A view from a fixed diagonal angle (a true one is about 35.264 degrees above the horizon) with no perspective shrinking, so all three visible faces of a cube look equally foreshortened.
 
 **Material.** The look of a surface: colour, shininess, and how it reacts to light.
 
@@ -26,6 +32,14 @@ the number of frames, so the speed is the same on slow and fast screens.
 **Node.js / npm.** Node runs JavaScript outside a browser; npm is its package
 manager. We use them only as build tools. The finished game needs neither.
 
+**Orthographic camera.** A camera with no perspective: size does not change with distance and parallel lines stay parallel. Three.js class `OrthographicCamera`.
+
+**Perspective camera.** A camera that works like an eye: far things look smaller. Three.js class `PerspectiveCamera`.
+
+**Pitch.** The angle the camera looks down from, above the horizon.
+
+**Pure function.** A function whose output depends only on its inputs and that changes nothing else. Easy to test. Most of `src/math/` is pure.
+
 **Radian.** An angle unit where a full turn is `2 * Math.PI` (about 6.28).
 Three.js uses radians for every rotation.
 
@@ -35,13 +49,21 @@ Three.js uses radians for every rotation.
 
 **Scene graph.** The tree of objects, where a child moves with its parent.
 
+**Snap point.** One of the allowed resting angles for the camera (or, later, the hero's heading). With 4 angles the snap points are 90 degrees apart.
+
+**Spherical coordinates.** Describing a position by distance plus two angles (here pitch and yaw) instead of x, y, z. Handy for orbiting a point.
+
 **Static site.** A website that is only files, with no server-side code. GitHub
 Pages hosts these for free.
+
+**Unit test.** A small automatic check of one piece of code. Run all of ours with `npm test`.
 
 **Vertex (plural vertices).** A corner point of a shape.
 
 **WebGL.** The browser's built-in API for drawing 3D graphics on the GPU.
 Three.js hides most of its complexity.
+
+**Yaw.** A turn about the vertical axis. Our camera's yaw says where round the world it stands.
 
 **z-fighting.** Flickering that happens when two surfaces sit in exactly the
 same place and the GPU cannot decide which is in front.

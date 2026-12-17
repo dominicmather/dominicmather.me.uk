@@ -24,3 +24,50 @@ body {
 canvas {
   display: block;
 }
+
+/* --- On-screen A / B buttons (see src/input/touchButtons.ts) -------------- */
+
+/* Hidden by default, so mouse-and-keyboard devices never see them. */
+.touch-pad {
+  display: none;
+}
+
+/* `pointer: coarse` matches devices where the main pointer is a finger. */
+@media (pointer: coarse) {
+  .touch-pad {
+    display: flex;
+    gap: 20px;
+    position: fixed;
+
+    /* Keep clear of the rounded corners and home bar on modern phones.
+       env(safe-area-inset-*) is the notch/home-bar size, 0 where there is none. */
+    right: calc(20px + env(safe-area-inset-right));
+    bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .touch-button {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2px solid #00e5ff;
+    background: rgba(5, 7, 13, 0.55);
+    color: #00e5ff;
+    font: bold 28px system-ui, sans-serif;
+
+    /* Stop the browser selecting text or zooming on a double tap. */
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Visible feedback while a finger is down. */
+  .touch-button:active {
+    background: rgba(0, 229, 255, 0.35);
+  }
+
+  /* Stagger the two buttons like a classic pad: B lower-left of A. */
+  .touch-button-b {
+    margin-top: 28px;
+  }
+}
