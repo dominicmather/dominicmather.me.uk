@@ -1,6 +1,10 @@
 // A small helper for building the game's basic solid shape: a box with a
-// glowing outline. Terrain, props and (later) the hero are all built from
-// pieces like this, which gives the LEGO-brick look.
+// glowing outline. Props and (later) the hero are built from pieces like
+// this, which gives the LEGO-brick look.
+//
+// (The terrain does not use this helper: it draws 256 tiles at once with
+// instancing, see terrainMesh.ts. This is for single objects, such as the hero
+// arriving in M3.)
 
 import {
   BoxGeometry,
