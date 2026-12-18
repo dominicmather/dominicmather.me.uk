@@ -3,24 +3,38 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M0, "Hello cube". A spinning cube that builds and deploys to
-GitHub Pages. Everything else grows from here.
+**Status:** M1, "Isometric stage". A still isometric stage whose view you turn
+in smooth 90 degree steps. M0 ("Hello cube") proved the build and deploy chain.
+
+## Controls
+
+| Pad button | Keyboard | Touch screen        | Does                       |
+| ---------- | -------- | ------------------- | -------------------------- |
+| A          | Z        | round **A** button  | Turn the view clockwise    |
+| B          | X        | round **B** button  | Turn the view anticlockwise|
+| Select     | Shift    | (later)             | Themes, from M5            |
+| Start      | Enter    | (later)             | Pause, later               |
+
+URL options: `?angles=8` (also `16`, or `0` for free turning), `?debug`
+(exposes `window.iso` in the console for experiments).
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) (the current LTS version is fine).
+You need [Node.js](https://nodejs.org) version 22.18 or newer (the current LTS
+version is fine). The tests rely on it being able to run TypeScript directly.
 
 ```bash
 npm install      # download the dependencies (once)
 npm run dev      # start the dev server, then open the address it prints
 ```
 
-Edit `src/main.ts` and save: the browser updates instantly.
+Edit any file in `src/` and save: the browser updates instantly.
 
 | Command             | What it does                                                    |
 | ------------------- | --------------------------------------------------------------- |
 | `npm run dev`       | Development server with instant reload                          |
 | `npm run typecheck` | Check the types (Vite does not do this itself)                  |
+| `npm test`          | Run the unit tests                                              |
 | `npm run build`     | Type check, then build the finished site into `dist/`           |
 | `npm run preview`   | Serve the built `dist/` locally, to check it before deploying   |
 
@@ -49,7 +63,12 @@ minified and published the files as they were.
 
 ```
 index.html                  The page: one empty <div> and one <script>
-src/main.ts                 The game code (heavily commented)
+src/main.ts                 Wires the pieces together
+src/theme.ts                Colour themes
+src/math/                   Angle and smoothing maths, with tests
+src/iso/                    The isometric camera and its snapped turning
+src/input/                  Keyboard and touch buttons -> A, B, Select, Start
+src/world/                  The things on the stage
 src/style.css               Page styles
 vite.config.ts              Build tool settings
 tsconfig.json               TypeScript settings
@@ -65,6 +84,9 @@ words, with experiments to try.
 
 - [`docs/00-hello-cube.md`](docs/00-hello-cube.md): how the cube, the build
   and the deploy fit together.
+- [`docs/01-isometric-stage.md`](docs/01-isometric-stage.md): orthographic
+  cameras, the isometric angle, snapped and eased turning, input, tests, and
+  eight experiments to try.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
   comparisons to things you may know from backend and CDK work.
 
@@ -72,8 +94,8 @@ words, with experiments to try.
 
 | #  | Milestone                  | Summary                                           |
 | -- | -------------------------- | ------------------------------------------------- |
-| M0 | Hello cube                 | This project: build tools, 3D basics, deployment  |
-| M1 | Isometric stage            | Orthographic camera, grid floor, snapped turns    |
+| M0 | Hello cube                 | Build tools, 3D basics, deployment (done)         |
+| M1 | Isometric stage            | Orthographic camera, grid floor, snapped turns (done) |
 | M2 | Seeded terrain             | One chunk of procedural terrain                   |
 | M3 | Tetrahedron walks          | Hero, input layer, collision                      |
 | M4 | Wrapping world             | Many chunks that wrap round                       |
