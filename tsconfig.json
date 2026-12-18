@@ -18,7 +18,8 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
 
     // Adds types for Vite-specific imports, such as `import './style.css'`.
-    "types": ["vite/client"],
+    // "node" is only needed so the test files can import `node:test`.
+    "types": ["vite/client", "node"],
 
     // "strict" switches on all the safety checks. This is the same setting
     // you will be used to from CDK projects. Keep it on.
@@ -32,6 +33,16 @@
     // Each file is compiled on its own by Vite, so every file must be
     // understandable in isolation. This flag makes TypeScript enforce that.
     "isolatedModules": true,
+
+    // Node's test runner strips types and runs .ts files directly, which
+    // requires imports to spell out the real extension ("./angles.ts").
+    // This flag lets TypeScript accept that.
+    "allowImportingTsExtensions": true,
+
+    // Keep "import type" explicit, and ban features (like enums) that cannot
+    // be run by just erasing the type annotations.
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
 
     // Skip type-checking inside node_modules; we trust the libraries.
     "skipLibCheck": true,
