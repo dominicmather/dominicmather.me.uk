@@ -11,7 +11,11 @@ for the browser. Vite is our bundler.
 **Canvas.** An HTML element (`<canvas>`) that code can draw pixels onto. Three.js
 draws the 3D scene onto one.
 
+**Draw call.** One instruction to the graphics card to draw something. Each has a fixed cost, so games try to make few (see *Instancing*).
+
 **Ease-out.** Movement that starts fast and slows to a stop, like a ball rolling to rest. Feels natural, and is why camera turns look smooth rather than mechanical.
+
+**Fractal noise.** Several layers of noise added together, each twice as detailed and half as strong as the one before (also called fBm). Gives big shapes with smaller detail on top, like real terrain.
 
 **Frame.** One drawn picture. A game redraws about 60 frames per second.
 
@@ -20,9 +24,19 @@ the number of frames, so the speed is the same on slow and fast screens.
 
 **Geometry.** The shape of a 3D object: its corners (vertices) and faces.
 
+**Golden test.** A test that pins down an exact answer (also called a snapshot test) so an accidental change is caught. Ours stops the default world changing by mistake.
+
+**Hash function.** A function that scrambles its input into a number that looks random but is perfectly repeatable. Same input, same output, always.
+
+**Heightmap.** A grid of numbers saying how high the ground is at each place. Our terrain is a heightmap of whole-number levels.
+
+**Instancing.** Drawing many copies of one shape in a single draw call, each with its own position, size and colour. Three.js class `InstancedMesh`.
+
 **Isometric.** A view from a fixed diagonal angle (a true one is about 35.264 degrees above the horizon) with no perspective shrinking, so all three visible faces of a cube look equally foreshortened.
 
 **Material.** The look of a surface: colour, shininess, and how it reacts to light.
+
+**Matrix.** A grid of numbers (4 by 4 in 3D) that describes where an object is, how it is turned and how big it is. Each instance has one.
 
 **Mesh.** A geometry plus a material: a visible object.
 
@@ -32,11 +46,17 @@ the number of frames, so the speed is the same on slow and fast screens.
 **Node.js / npm.** Node runs JavaScript outside a browser; npm is its package
 manager. We use them only as build tools. The finished game needs neither.
 
+**Noise.** Repeatable, smooth pseudo-randomness used to shape terrain. Nothing to do with sound.
+
+**Octave.** One layer of fractal noise. Each octave doubles the detail, as an octave in music doubles the pitch.
+
 **Orthographic camera.** A camera with no perspective: size does not change with distance and parallel lines stay parallel. Three.js class `OrthographicCamera`.
 
 **Perspective camera.** A camera that works like an eye: far things look smaller. Three.js class `PerspectiveCamera`.
 
 **Pitch.** The angle the camera looks down from, above the horizon.
+
+**Procedural generation.** Making content by rules and a seed instead of storing it. Our world is computed, not saved.
 
 **Pure function.** A function whose output depends only on its inputs and that changes nothing else. Easy to test. Most of `src/math/` is pure.
 
@@ -48,6 +68,8 @@ Three.js uses radians for every rotation.
 **Scene.** The container for every object in the 3D world.
 
 **Scene graph.** The tree of objects, where a child moves with its parent.
+
+**Seed.** The starting number fed to a generator. The same seed always gives the same result.
 
 **Snap point.** One of the allowed resting angles for the camera (or, later, the hero's heading). With 4 angles the snap points are 90 degrees apart.
 

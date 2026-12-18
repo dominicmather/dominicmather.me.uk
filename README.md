@@ -3,8 +3,10 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M1, "Isometric stage". A still isometric stage whose view you turn
-in smooth 90 degree steps. M0 ("Hello cube") proved the build and deploy chain.
+**Status:** M2, "Seeded terrain". A chunk of blocky hills and valleys built
+from a seed (the same seed always makes the same land), seen through an
+isometric camera whose view you turn in smooth 90 degree steps. M0 ("Hello
+cube") proved the build and deploy chain and M1 added the camera.
 
 ## Controls
 
@@ -15,7 +17,8 @@ in smooth 90 degree steps. M0 ("Hello cube") proved the build and deploy chain.
 | Select     | Shift    | (later)             | Themes, from M5            |
 | Start      | Enter    | (later)             | Pause, later               |
 
-URL options: `?angles=8` (also `16`, or `0` for free turning), `?debug`
+URL options: `?seed=volcano` (any text picks a different world), `?angles=8`
+(also `16`, or `0` for free turning), `?debug`
 (exposes `window.iso` in the console for experiments).
 
 ## Quick start
@@ -65,10 +68,10 @@ minified and published the files as they were.
 index.html                  The page: one empty <div> and one <script>
 src/main.ts                 Wires the pieces together
 src/theme.ts                Colour themes
-src/math/                   Angle and smoothing maths, with tests
+src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning
 src/input/                  Keyboard and touch buttons -> A, B, Select, Start
-src/world/                  The things on the stage
+src/world/                  Terrain data, how it is drawn, and the stage
 src/style.css               Page styles
 vite.config.ts              Build tool settings
 tsconfig.json               TypeScript settings
@@ -87,6 +90,9 @@ words, with experiments to try.
 - [`docs/01-isometric-stage.md`](docs/01-isometric-stage.md): orthographic
   cameras, the isometric angle, snapped and eased turning, input, tests, and
   eight experiments to try.
+- [`docs/02-seeded-terrain.md`](docs/02-seeded-terrain.md): seeds, hashing,
+  value and fractal noise, heightmaps, instanced meshes, golden tests, and ten
+  experiments to try.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
   comparisons to things you may know from backend and CDK work.
 
@@ -96,7 +102,7 @@ words, with experiments to try.
 | -- | -------------------------- | ------------------------------------------------- |
 | M0 | Hello cube                 | Build tools, 3D basics, deployment (done)         |
 | M1 | Isometric stage            | Orthographic camera, grid floor, snapped turns (done) |
-| M2 | Seeded terrain             | One chunk of procedural terrain                   |
+| M2 | Seeded terrain             | One chunk of procedural terrain (done)            |
 | M3 | Tetrahedron walks          | Hero, input layer, collision                      |
 | M4 | Wrapping world             | Many chunks that wrap round                       |
 | M5 | Grid night / toy-box day   | Light and dark themes                             |
