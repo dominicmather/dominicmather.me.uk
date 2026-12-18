@@ -1,6 +1,6 @@
 // Input: turns keyboard (and, in touchButtons.ts, touch) into game "actions".
 //
-// The game never asks "was the Z key pressed?". It asks "was A pressed?".
+// The game never asks "was the A key pressed?". It asks "was A pressed?".
 // Keeping the physical keys in ONE table here means:
 //   - changing the key layout touches one place,
 //   - touch buttons and (later) a mouse or gamepad can trigger the same
@@ -19,14 +19,14 @@ export type ActionHandler = () => void;
 /**
  * Which keyboard key triggers which action.
  *
- * We use `event.code`, which names the PHYSICAL key position ("KeyZ"), not
+ * We use `event.code`, which names the PHYSICAL key position ("KeyA"), not
  * the letter it types. That way the layout still works on a French AZERTY or
  * Dvorak keyboard, where the key in that spot types a different letter.
  * (`event.key` is the opposite: it is the character produced.)
  */
 const KEY_TO_ACTION: Readonly<Record<string, Action>> = {
-  KeyZ: 'A',
-  KeyX: 'B',
+  KeyA: 'A',
+  KeyD: 'B',
   ShiftLeft: 'Select',
   ShiftRight: 'Select',
   Enter: 'Start',
