@@ -10,8 +10,8 @@ in smooth 90 degree steps. M0 ("Hello cube") proved the build and deploy chain.
 
 | Pad button | Keyboard | Touch screen        | Does                       |
 | ---------- | -------- | ------------------- | -------------------------- |
-| A          | Z        | round **A** button  | Turn the view clockwise    |
-| B          | X        | round **B** button  | Turn the view anticlockwise|
+| A          | A        | round **A** button  | Turn the view clockwise    |
+| B          | D        | round **B** button  | Turn the view anticlockwise|
 | Select     | Shift    | (later)             | Themes, from M5            |
 | Start      | Enter    | (later)             | Pause, later               |
 

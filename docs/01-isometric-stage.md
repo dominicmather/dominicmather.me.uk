@@ -7,7 +7,7 @@ let the player turn the view in smooth, snapped 90 degree steps with **A**
 **Done when:** pressing A and B turns the view in smooth 90 degree steps, on a
 keyboard and on a phone. Checked by automated browser tests as well as by eye.
 
-Try it: `npm run dev`, then press **Z** (A) and **X** (B), or tap the round
+Try it: `npm run dev`, then press the **A** key (pad A) and the **D** key (pad B), or tap the round
 buttons on a touch screen.
 
 ## What changed from M0
@@ -117,7 +117,7 @@ is `-90`, not `270`. `normaliseDegrees` fixes that.
 
 ### 7. Input as actions
 
-Game code never asks "was Z pressed?"; it asks "was A pressed?". One table in
+Game code never asks "was the A key pressed?"; it asks "was A pressed?". One table in
 `input.ts` maps keys to the four pad buttons, and touch buttons trigger the
 same actions. Later a mouse or gamepad can do the same without touching the
 game. The table uses `event.code` (the physical key position) rather than
@@ -125,8 +125,8 @@ game. The table uses `event.code` (the physical key position) rather than
 
 | Pad button | Key        | Job in M1                   |
 | ---------- | ---------- | --------------------------- |
-| A          | Z          | Turn view clockwise         |
-| B          | X          | Turn view anticlockwise     |
+| A          | A          | Turn view clockwise         |
+| B          | D          | Turn view anticlockwise     |
 | Select     | Shift      | Nothing yet (themes, M5)    |
 | Start      | Enter      | Nothing yet (pause)         |
 

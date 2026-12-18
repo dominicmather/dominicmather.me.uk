@@ -5,8 +5,8 @@
  * camera to an ORTHOGRAPHIC isometric one and makes the world hold still
  * while the VIEW turns in smooth, snapped 90 degree steps:
  *
- *   A (Z key / on-screen A) : turn the view clockwise
- *   B (X key / on-screen B) : turn the view anticlockwise
+ *   A (A key / on-screen A) : turn the view clockwise
+ *   B (D key / on-screen B) : turn the view anticlockwise
  *
  * This file is the "composition root": it creates the pieces and connects
  * them. The real logic lives in the other files:
