@@ -1,9 +1,12 @@
 /**
- * M1: "Isometric stage".
+ * M2: "Seeded terrain".
  *
- * M0 showed a spinning cube through a perspective camera. M1 changes the
- * camera to an ORTHOGRAPHIC isometric one and makes the world hold still
- * while the VIEW turns in smooth, snapped 90 degree steps:
+ * M1 gave us an ORTHOGRAPHIC isometric camera that turns in snapped steps
+ * round a still world. M2 replaces its test blocks with real terrain made
+ * from a SEED: the same seed always builds the same land, and a different
+ * seed builds different land.
+ *
+ * The view still turns in smooth, snapped 90 degree steps:
  *
  *   A (A key / on-screen A) : turn the view clockwise
  *   B (D key / on-screen B) : turn the view anticlockwise
@@ -12,14 +15,15 @@
  * them. The real logic lives in the other files:
  *
  *   theme.ts            colours
- *   math/*.ts           angle and smoothing maths (unit tested)
+ *   math/*.ts           angle, smoothing, seed and noise maths (unit tested)
  *   iso/cameraRig.ts    the isometric camera and its snapped turning
  *   input/*.ts          keyboard and touch buttons -> A / B / Select / Start
- *   world/*.ts          the objects on the stage
+ *   world/*.ts          the terrain data, how it is drawn, and the stage
  *
  * URL options (handy while learning):
- *   ?angles=8   allow 8 directions instead of 4 (also 16, or 0 for free)
- *   ?debug      expose `window.iso` in the browser console for experiments
+ *   ?seed=volcano  build the world from a different seed (any text)
+ *   ?angles=8      allow 8 directions instead of 4 (also 16, or 0 for free)
+ *   ?debug         expose `window.iso` in the browser console for experiments
  */
 
 import './style.css';
@@ -29,8 +33,10 @@ import { Vector3, WebGLRenderer } from 'three';
 import { Input } from './input/input.ts';
 import { addTouchButtons } from './input/touchButtons.ts';
 import { IsoCameraRig } from './iso/cameraRig.ts';
+import { hashSeed } from './math/seed.ts';
 import { activeTheme } from './theme.ts';
 import { buildStage } from './world/stage.ts';
+import { generateHeightMap } from './world/terrain.ts';
 
 // --- Settings from the URL -------------------------------------------------
 // `?angles=8` is read from the address bar. URLSearchParams parses the part
@@ -40,10 +46,17 @@ const requestedAngles = Number(params.get('angles') ?? 4);
 const ALLOWED_ANGLES = [0, 4, 8, 16];
 const angles = ALLOWED_ANGLES.includes(requestedAngles) ? requestedAngles : 4;
 
+// `?seed=volcano` picks the world. With no seed we use a fixed word, so that
+// everyone who opens the site sees the same world until they choose another.
+const DEFAULT_SEED = 'dominic';
+const seedText = params.get('seed') || DEFAULT_SEED;
+const seed = hashSeed(seedText);
+console.info(`World seed: "${seedText}" (number ${seed})`);
+
 // The side length of the square (in world units) that must always be visible.
-// The stage floor is 12 units wide and its diagonal, seen isometrically, is
-// about 17 units across, so 20 leaves a comfortable margin.
-const FIT_SIZE = 20;
+// A chunk is 16 units wide, so its diagonal seen from above is about 23 units,
+// and the tallest blocks poke up another 3. 26 leaves a comfortable margin.
+const FIT_SIZE = 26;
 
 // --- Renderer (as in M0) ---------------------------------------------------
 const container = document.getElementById('app');
@@ -57,7 +70,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 container.appendChild(renderer.domElement);
 
 // --- The pieces ------------------------------------------------------------
-const scene = buildStage(activeTheme);
+const terrain = generateHeightMap(seed);
+const scene = buildStage(activeTheme, terrain);
 const rig = new IsoCameraRig(angles, FIT_SIZE);
 rig.resize(window.innerWidth / window.innerHeight);
 
@@ -98,6 +112,10 @@ if (params.has('debug')) {
   (window as unknown as { iso: unknown }).iso = {
     rig,
     input,
+    seedText,
+    terrain,
+    // `renderer.info.render.calls` is how many draw calls the last frame used.
+    renderer,
     /**
      * Where does a world point appear on screen? Returns pixel coordinates
      * (x right, y down) measured from the top-left of the window.

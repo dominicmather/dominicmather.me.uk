@@ -7,6 +7,12 @@ let the player turn the view in smooth, snapped 90 degree steps with **A**
 **Done when:** pressing A and B turns the view in smooth 90 degree steps, on a
 keyboard and on a phone. Checked by automated browser tests as well as by eye.
 
+> **Note:** this page describes the project as it was at M1. M2 later replaced
+> the test blocks (centre cube and pillars) with terrain, so `stage.ts` no
+> longer has them; see [`02-seeded-terrain.md`](02-seeded-terrain.md).
+> Experiments 6 and 8 below only apply to the M1 version of the stage (look at
+> the M1 commit in the git history to try them).
+
 Try it: `npm run dev`, then press the **A** key (pad A) and the **D** key (pad B), or tap the round
 buttons on a touch screen.
 
@@ -169,11 +175,11 @@ reloads.
    the browser's developer console type `iso.rig.turnClockwise()` or
    `iso.input.trigger('B')`. Try `iso.project(0, 0, 0)` to see where the
    centre of the world appears, in pixels.
-6. **Add a pillar.** In `stage.ts` extend `PILLAR_HEIGHTS`, `corners` and the
+6. **Add a pillar (M1 stage only).** In `stage.ts` extend `PILLAR_HEIGHTS`, `corners` and the
    theme's `pillars` colours. Which corner is now the tallest after turning?
 7. **Break the short-way rule.** In `approachAngle` replace `shortestAngleDelta`
    with a plain `target - current`, then run `npm test`. Which tests fail?
-8. **Add a rim of floor.** Change `STAGE_SIZE` to 16. What else has to change so
+8. **Add a rim of floor (M1 stage only).** Change `STAGE_SIZE` to 16. What else has to change so
    the whole stage stays on screen? (Hint: `FIT_SIZE` in `main.ts`.)
 
 ## What we checked

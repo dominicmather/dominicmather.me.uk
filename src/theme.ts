@@ -18,10 +18,13 @@ export interface Theme {
   readonly gridLine: number;
   /** Outline colour for solid blocks: the "Tron" look. */
   readonly edge: number;
-  /** Surface colours for blocks, so the scene is not one flat colour. */
-  readonly blocks: {
-    readonly centre: number;
-    readonly pillars: readonly number[];
+  /** Terrain surface colours. */
+  readonly terrain: {
+    /**
+     * One colour per height level, lowest first. The terrain code uses
+     * `levels[0]` for the lowest tiles and the last entry for the highest.
+     */
+    readonly levels: readonly number[];
   };
   /** Colour and strength of the two lights. */
   readonly ambient: { readonly colour: number; readonly intensity: number };
@@ -35,10 +38,10 @@ export const gridNight: Theme = {
   floor: 0x0a1220,
   gridLine: 0x1b6f86,
   edge: 0x00e5ff,
-  blocks: {
-    centre: 0x0b3b4a,
-    // Four different colours so you can tell the corners apart while turning.
-    pillars: [0xb3265a, 0xd98a1f, 0x2e9e5b, 0x6a4fd6],
+  terrain: {
+    // Cool and dark in the valleys, warming to gold on the peaks, so height
+    // reads at a glance even before you notice the shapes.
+    levels: [0x0c3347, 0x0f5a6b, 0x178a79, 0x4fae62, 0xb3c24a, 0xe8b04a],
   },
   ambient: { colour: 0xffffff, intensity: 0.45 },
   sun: { colour: 0xffffff, intensity: 1.2 },
