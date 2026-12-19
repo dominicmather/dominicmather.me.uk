@@ -29,6 +29,35 @@ export function tileHeight(level: number): number {
   return (level + 1) * HEIGHT_STEP;
 }
 
+// ---------------------------------------------------------------------------
+// Special levels.
+//
+// The very lowest level is WATER and the very highest is SNOW-CAPPED PEAK: the
+// hero may not stand on either. The level next to each is "difficult" ground
+// (mud beside the water, deep snow below the peak) where he walks at half
+// speed. Everything is written in terms of LEVELS, so it still means the same
+// thing if the number of levels ever changes.
+// ---------------------------------------------------------------------------
+
+/** The lowest level: water. */
+export const WATER_LEVEL = 0;
+
+/** The highest level: snow-capped peaks. */
+export const PEAK_LEVEL = LEVELS - 1;
+
+/** Speed multiplier on the difficult levels (mud, deep snow): half speed. */
+export const DIFFICULT_SPEED_FACTOR = 0.5;
+
+/** Can the hero never stand on this level? True for water and peaks. */
+export function isForbiddenLevel(level: number): boolean {
+  return level === WATER_LEVEL || level === PEAK_LEVEL;
+}
+
+/** Speed multiplier for walking on a level: 0.5 on the two difficult levels, else 1. */
+export function speedFactorForLevel(level: number): number {
+  return level === WATER_LEVEL + 1 || level === PEAK_LEVEL - 1 ? DIFFICULT_SPEED_FACTOR : 1;
+}
+
 /**
  * How zoomed-in the noise is. The noise changes over 1 unit; dividing the tile
  * position by 7 (original value) stretches that to about 7 tiles per "bump", so hills are
@@ -142,5 +171,24 @@ export function groundUnder(map: HeightMap, x: number, z: number, halfSize: numb
     heightAtWorld(map, x + halfSize, z - halfSize),
     heightAtWorld(map, x - halfSize, z + halfSize),
     heightAtWorld(map, x + halfSize, z + halfSize),
+  );
+}
+
+/** The level of the tile that contains world point (x, z). */
+export function levelAtWorld(map: HeightMap, x: number, z: number): number {
+  return levelAt(map, tileIndexAt(map, x), tileIndexAt(map, z));
+}
+
+/**
+ * Would a square footprint centred on (x, z) overlap a forbidden tile
+ * (water or peak)? Like groundUnder, it checks the four corners, which is
+ * enough for a footprint smaller than one tile.
+ */
+export function footprintTouchesForbidden(map: HeightMap, x: number, z: number, halfSize: number): boolean {
+  return (
+    isForbiddenLevel(levelAtWorld(map, x - halfSize, z - halfSize)) ||
+    isForbiddenLevel(levelAtWorld(map, x + halfSize, z - halfSize)) ||
+    isForbiddenLevel(levelAtWorld(map, x - halfSize, z + halfSize)) ||
+    isForbiddenLevel(levelAtWorld(map, x + halfSize, z + halfSize))
   );
 }
