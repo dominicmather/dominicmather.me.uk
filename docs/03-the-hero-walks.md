@@ -85,8 +85,8 @@ The ground under him is the **highest** tile under the four corners of his
 footprint (`groundUnder`), so he never clips a block. Before any move we compare
 the ground at the new spot with the ground here:
 
-- **rise <= 1.0 (`MAX_STEP_UP`)**: fine, he walks up it.
-- **rise > 1.0**: a wall; the move is refused.
+- **rise <= 0.5 (`MAX_STEP_UP`, four levels)**: fine, he walks up it.
+- **rise > 0.5**: a wall; the move is refused.
 - **any drop**: allowed, and he falls (his height eases down quickly).
 
 Moving along x and z *separately* gives **sliding**: walk diagonally into a wall
@@ -94,8 +94,7 @@ and you glide along it instead of stopping dead, which feels much kinder to a
 small player. His visible height eases towards the ground, but is never allowed
 to sink more than 0.2 below it, so a big climb looks like a hop, not a wade.
 
-**Can he get trapped?** A one-off analysis script found every tile reachable from the centre across 20 seeds, even at half
-this step limit, so there is no pit he cannot leave.
+**Can he get trapped?** A one-off analysis script found every tile reachable from the centre across 20 seeds at the M3 values (6 levels). With 24 levels of 0.125 each, a limit of 0.25 left a few pits, so the limit is 0.5.
 
 ## Idea 6: building a tetrahedron
 
@@ -121,7 +120,7 @@ edge, falling) and `input.test.ts` (held state, press order, blur).
 
 ## Experiments
 
-1. In `hero.ts`, set `MAX_STEP_UP` to 0.5 and see which walls appear.
+1. In `hero.ts`, set `MAX_STEP_UP` to 0.125 and see which walls appear.
 2. Change `HERO_SPEED` and notice nothing else needs to change (delta time).
 3. Swap the key table in `input.ts` to put turning back on A and D.
 4. Open `?angles=8` and `?angles=0` and compare how he walks diagonally.
@@ -138,3 +137,7 @@ edge, falling) and `input.test.ts` (held state, press order, blur).
 
 M4 makes the world wrap: many chunks, a camera that follows him, and walking
 off one edge to appear on the opposite side.
+
+## Follow-up: one source for the height step
+
+M3 moved `HEIGHT_STEP` into `terrain.ts`, but a separate edit to the old copy in `terrainMesh.ts` (0.125) was merged alongside it. The terrain was drawn with 0.125 while the hero followed 0.5, so he floated high above the land. Now only `terrain.ts` defines it. Lesson: a number two files both need should live in exactly one.
