@@ -122,3 +122,8 @@ words, with experiments to try.
 | M8 | Body evolution             | The hero's shapes and levels                      |
 | M9 | Customise                  | The machine, colours, gradients, shapes           |
 | M10| Sound and polish           | Music, effects, big touch controls                |
+
+**Planned follow-up (with M7):** replace the fixed step-up limit
+(`MAX_STEP_UP` in `src/hero/hero.ts`, currently 0.75) with a jumping mechanic.
+Still to decide: which button jumps (A and B turn the view), and how to keep
+the "never trapped in a pit" guarantee that the generous step limit gives today.
