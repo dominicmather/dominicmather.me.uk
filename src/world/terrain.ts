@@ -12,7 +12,7 @@ import { fractalNoise2 } from '../math/noise.ts';
 export const CHUNK_SIZE = 24;
 
 /** How many different heights a tile can have: levels 0 to LEVELS - 1. Originally 6 */
-export const LEVELS = 12;
+export const LEVELS = 24;
 
 /**
  * How zoomed-in the noise is. The noise changes over 1 unit; dividing the tile
