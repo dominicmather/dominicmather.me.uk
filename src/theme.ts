@@ -49,8 +49,14 @@ export const gridNight: Theme = {
   edge: 0x00e5ff,
   terrain: {
     // Cool and dark in the valleys, warming to gold on the peaks, so height
-    // reads at a glance even before you notice the shapes.
-    levels: [0x0c3347, 0x0f5a6b, 0x178a79, 0x4fae62, 0xb3c24a, 0xe8b04a],
+    // reads at a glance even before you notice the shapes. Original values
+    //levels: [0x0c3347, 0x0f5a6b, 0x178a79, 0x4fae62, 0xb3c24a, 0xe8b04a],
+    levels: [
+      0x0b3a63, 0x0d4967, 0x726b40, 0x707644, 0x728448, 0x209175,
+      0x2c9a71, 0x3aa26b, 0x49ab64, 0x58b160, 0x66b75c, 0x74bb59,
+      0x84be56, 0x94c053, 0xa7c14d, 0xbbc04f, 0xd0ba5e, 0xdfb668,
+      0xd6b57d, 0xc7b495, 0xb9b1a4, 0xd2d0cd, 0xeaeae9, 0xffffff,
+    ],
   },
   hero: { body: 0xff4d8d, eye: 0xffffff, pupil: 0x10131a },
   ambient: { colour: 0xffffff, intensity: 0.45 },
