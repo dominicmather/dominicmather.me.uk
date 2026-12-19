@@ -22,12 +22,12 @@ export const HERO_SPEED = 3.2;
  * The tallest single step he can climb, in world units. Taller cliffs block
  * him; he slides along them instead. Falling is always allowed, however far.
  *
- * It is generous on purpose: with the current terrain, even a limit of one
- * level (0.5) leaves every tile reachable, and the game must never leave a
+ * It is generous on purpose: with the current terrain, a limit of 0.5 (four
+ * levels) leaves no tile without a way out (0.25 left a few pits), and the game must never leave a
  * small child stuck in a pit. Written in world units rather than levels so it
  * keeps its meaning if the number of levels changes.
  */
-export const MAX_STEP_UP = 1.0;
+export const MAX_STEP_UP = 0.5;
 
 /** How eagerly he turns to face a new heading (see approachAngle). */
 const TURN_RATE = 16;
