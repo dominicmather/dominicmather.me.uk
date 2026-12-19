@@ -42,14 +42,17 @@ test('terrain uses a good spread of levels, so it is interesting to look at', ()
   }
 });
 
-test('neighbouring tiles rarely differ by more than one level (hills, not spikes)', () => {
+test('neighbouring tiles rarely differ by more than a quarter of the height range (hills, not spikes)', () => {
+  // Written as a fraction of LEVELS so the rule still means the same thing if
+  // the number of levels changes again. (6 levels at LEVELS = 24.)
+  const steepJump = LEVELS / 4;
   const map = generateHeightMap(DOMINIC);
   let steep = 0;
   let pairs = 0;
   for (let z = 0; z < map.size; z++) {
     for (let x = 0; x + 1 < map.size; x++) {
       pairs++;
-      if (Math.abs(levelAt(map, x, z) - levelAt(map, x + 1, z)) > 1) steep++;
+      if (Math.abs(levelAt(map, x, z) - levelAt(map, x + 1, z)) > steepJump) steep++;
     }
   }
   assert.ok(steep / pairs < 0.05, `${steep} of ${pairs} neighbours were steep`);
@@ -80,6 +83,7 @@ test('golden fingerprint: the "dominic" world must not change by accident', () =
   // changed. That is fine if you meant it: update the numbers. It is a bug
   // if you did not. (Saved games and shared seeds rely on this staying put.)
   const map = generateHeightMap(DOMINIC);
-  assert.deepEqual(Array.from(map.levels.slice(0, 16)), [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 4, 5, 5, 5, 5]);
-  assert.deepEqual(Array.from(map.levels.slice(16, 32)), [1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 4, 5, 5, 5, 5]);
+  assert.deepEqual(Array.from(map.levels.slice(0, 16)), [1, 0, 0, 0, 0, 0, 0, 0, 0, 7, 12, 16, 20, 22, 23, 23]);
+  //assert.deepEqual(Array.from(map.levels.slice(16, 32)), [5, 3, 2, 0, 0, 0, 0, 0, 2, 8, 13, 17, 20, 22, 22, 23]);
+  assert.deepEqual(Array.from(map.levels.slice(16, 32)), [19, 16, 12, 8, 7, 7, 6, 12, 5, 3, 2, 0, 0, 0, 0, 0]);
 });

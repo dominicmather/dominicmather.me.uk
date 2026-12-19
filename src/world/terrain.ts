@@ -9,10 +9,10 @@
 import { fractalNoise2 } from '../math/noise.ts';
 
 /** Tiles along one side of a chunk. (The design brief's first guess: 16.) */
-export const CHUNK_SIZE = 16;
+export const CHUNK_SIZE = 24;
 
-/** How many different heights a tile can have: levels 0 to LEVELS - 1. */
-export const LEVELS = 6;
+/** How many different heights a tile can have: levels 0 to LEVELS - 1. Originally 6 */
+export const LEVELS = 24;
 
 /**
  * World units of height per level. Level 0 is still one step tall (a flat tile
@@ -28,18 +28,18 @@ export function tileHeight(level: number): number {
 
 /**
  * How zoomed-in the noise is. The noise changes over 1 unit; dividing the tile
- * position by 7 stretches that to about 7 tiles per "bump", so hills are
+ * position by 7 (original value) stretches that to about 7 tiles per "bump", so hills are
  * several tiles wide. Smaller number of tiles per bump = busier, bumpier land.
  */
 const TILES_PER_BUMP = 7;
 
-/** Layers of detail added together (see fractalNoise2). */
+/** Layers of detail added together, originally 3 (see fractalNoise2). */
 const OCTAVES = 3;
 
 /**
  * Raw fractal noise clusters around the middle (0.5) and rarely reaches 0 or
  * 1, which would leave most tiles at the same middle height. Stretching it
- * away from 0.5 by this factor uses the full range of levels.
+ * away from 0.5 by this factor uses the full range of levels. Originaly 1.9.
  */
 const CONTRAST = 1.9;
 
