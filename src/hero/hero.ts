@@ -34,6 +34,9 @@ export const HERO_SPEED = 3.2;
  * had a few pits he could drop into but not climb out of at 0.5 (four levels)
  * or 0.625; at 0.75 (six levels) none did. Written in world units rather than
  * levels so it keeps its meaning if the number of levels changes.
+ *
+ * PLANNED: a jump mechanic (around M7) is meant to replace this fixed limit.
+ * See the roadmap in README.md.
  */
 export const MAX_STEP_UP = 0.75;
 
