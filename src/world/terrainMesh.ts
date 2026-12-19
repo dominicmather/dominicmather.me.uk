@@ -29,10 +29,10 @@ import { type HeightMap, levelAt } from './terrain.ts';
 
 /**
  * World units of height per level. Level 0 is still one step tall (a flat tile
- * lying on the floor), so the lowest ground is 0.5 high and the highest, at
+ * lying on the floor), so the lowest ground is 0.5 high (originally) and the highest, at
  * level 5, is 3.0 high.
  */
-export const HEIGHT_STEP = 0.5;
+export const HEIGHT_STEP = 0.125;
 
 /** The height in world units of a tile at a given level. */
 export function tileHeight(level: number): number {
