@@ -127,8 +127,8 @@ The game never reads the keyboard directly. An input layer turns keyboard, touch
 | Action | Keyboard | Proposed use |
 | --- | --- | --- |
 | Move | Arrows or WASD | Walk, relative to the screen |
-| A | A | Turn the view one step clockwise |
-| B | D | Turn the view one step anticlockwise |
+| A | E | Turn the view one step clockwise |
+| B | Q | Turn the view one step anticlockwise |
 | Select | Shift | Cycle through the unlocked themes |
 | Start | Enter | Pause or open a simple menu |
 
