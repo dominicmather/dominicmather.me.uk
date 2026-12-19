@@ -21,7 +21,7 @@
  *   iso/cameraRig.ts    the isometric camera and its snapped turning
  *   input/*.ts          keyboard and touch -> walking directions and A / B / Select / Start
  *   hero/*.ts           the hero's rules (hero.ts), directions, and his mesh
- *   world/*.ts          the terrain data, how it is drawn, and the stage
+ *   world/*.ts          the terrain data, how it is drawn, the stage, sparkles
  *
  * URL options (handy while learning):
  *   ?seed=volcano  build the world from a different seed (any text)
@@ -41,6 +41,7 @@ import { addTouchButtons } from './input/touchButtons.ts';
 import { IsoCameraRig } from './iso/cameraRig.ts';
 import { hashSeed } from './math/seed.ts';
 import { activeTheme } from './theme.ts';
+import { buildSparkles } from './world/sparkles.ts';
 import { buildStage } from './world/stage.ts';
 import { generateHeightMap } from './world/terrain.ts';
 
@@ -79,6 +80,10 @@ container.appendChild(renderer.domElement);
 const terrain = generateHeightMap(seed);
 const scene = buildStage(activeTheme, terrain);
 
+// Twinkling glints on the water (lowest level) and the snow (highest level).
+const sparkles = buildSparkles(terrain, activeTheme, renderer.getPixelRatio());
+scene.add(sparkles.root);
+
 // The hero: `hero` holds his state (position, facing), `heroView` draws it.
 const hero = new Hero(terrain, angles);
 const heroView = buildHeroMesh(activeTheme);
@@ -108,11 +113,16 @@ window.addEventListener('resize', () => {
 // screen's refresh rate. (M0 achieved the same by reading the clock directly.)
 let lastTimeMs = 0;
 
+// Total game seconds so far: the sparkles' twinkle is a function of this.
+let elapsedSeconds = 0;
+
 /**
  * Advance the game by `dt` seconds. The ORDER matters: the camera moves first,
  * because the hero's idea of "up the screen" depends on where it is.
  */
 function update(dt: number): void {
+  elapsedSeconds += dt;
+  sparkles.update(elapsedSeconds);
   rig.update(dt);
   hero.update(dt, input.heldDirections(), rig.currentYawDegrees);
   heroView.sync(hero, rig.currentYawDegrees);

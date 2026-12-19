@@ -35,6 +35,13 @@ export interface Theme {
     /** The pupils. */
     readonly pupil: number;
   };
+  /** The glints that twinkle on the two special levels. */
+  readonly sparkle: {
+    /** Water, the lowest level: cool and blue-white. */
+    readonly water: number;
+    /** Snow, the highest level: nearly white with a hint of ice blue. */
+    readonly snow: number;
+  };
   /** Colour and strength of the two lights. */
   readonly ambient: { readonly colour: number; readonly intensity: number };
   readonly sun: { readonly colour: number; readonly intensity: number };
@@ -59,6 +66,7 @@ export const gridNight: Theme = {
     ],
   },
   hero: { body: 0xff4d8d, eye: 0xffffff, pupil: 0x10131a },
+  sparkle: { water: 0x9be8ff, snow: 0xf2f8ff },
   ambient: { colour: 0xffffff, intensity: 0.45 },
   sun: { colour: 0xffffff, intensity: 1.2 },
 };

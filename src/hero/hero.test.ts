@@ -1,11 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { tileHeight, type HeightMap } from '../world/terrain.ts';
+import {
+  DIFFICULT_SPEED_FACTOR,
+  LEVELS,
+  PEAK_LEVEL,
+  tileHeight,
+  WATER_LEVEL,
+  type HeightMap,
+} from '../world/terrain.ts';
 import { HERO_HALF_SIZE, HERO_SPEED, Hero, MAX_STEP_UP } from './hero.ts';
 
+/**
+ * Test levels are written as `L + n` so they sit mid-range: level 0 (water),
+ * the top level (peaks) and the two difficult levels next to them are special
+ * and have tests of their own.
+ */
+const L = 8;
+
 /** A map where every tile has the same level, so only the hero's rules matter. */
-function flatMap(level = 1, size = 16): HeightMap {
+function flatMap(level = L + 1, size = 16): HeightMap {
   return { size, levels: new Uint8Array(size * size).fill(level) };
 }
 
@@ -25,10 +39,10 @@ function run(hero: Hero, seconds: number, held: Parameters<Hero['update']>[1], y
 }
 
 test('he starts facing the camera, standing on the ground', () => {
-  const hero = new Hero(flatMap(2), 4);
+  const hero = new Hero(flatMap(L + 2), 4);
   assert.equal(hero.facing, 180);
-  assert.equal(hero.y, tileHeight(2));
-  assert.equal(hero.ground, tileHeight(2));
+  assert.equal(hero.y, tileHeight(L + 2));
+  assert.equal(hero.ground, tileHeight(L + 2));
 });
 
 test('with nothing held he stays put', () => {
@@ -134,49 +148,49 @@ test('turning the view does not change which way he faces on the screen', () => 
 });
 
 test('a step up of two levels is allowed, and he ends up standing on it', () => {
-  // Level 0 to the left of column 8, level 2 from column 8 on: rise of 2 x 0.5 = 1.0.
-  const hero = new Hero(mapFrom((column) => (column < 8 ? 0 : 2)), 4, -2.5, 0.5);
-  assert.ok(tileHeight(2) - tileHeight(0) <= MAX_STEP_UP + 1e-9);
+  // Level 0 to the left of column 8, level 2 from column 8 on: rise of 2 levels.
+  const hero = new Hero(mapFrom((column) => (column < 8 ? L : L + 2)), 4, -2.5, 0.5);
+  assert.ok(tileHeight(L + 2) - tileHeight(L) <= MAX_STEP_UP + 1e-9);
   run(hero, 2, ['right'], 0);
   assert.ok(hero.x > 0.5, `x was ${hero.x}`);
-  assert.equal(hero.ground, tileHeight(2));
-  assert.equal(hero.y, tileHeight(2));
+  assert.equal(hero.ground, tileHeight(L + 2));
+  assert.equal(hero.y, tileHeight(L + 2));
 });
 
 test('a cliff that is too tall stops him, and he stays outside it', () => {
-  const hero = new Hero(mapFrom((column) => (column < 8 ? 0 : 5)), 4, -3.5, 0.5);
+  const hero = new Hero(mapFrom((column) => (column < 8 ? L : L + 7)), 4, -3.5, 0.5);
   run(hero, 3, ['right'], 0);
   // The wall starts at world x = 0. His footprint must stay left of it.
   assert.ok(hero.x <= -HERO_HALF_SIZE + 1e-9, `x was ${hero.x}`);
   assert.ok(hero.x > -HERO_HALF_SIZE - 0.2, 'he walked right up to it');
-  assert.equal(hero.ground, tileHeight(0));
+  assert.equal(hero.ground, tileHeight(L));
 });
 
 test('walking diagonally into a wall slides along it', () => {
-  const hero = new Hero(mapFrom((column) => (column < 8 ? 0 : 5)), 8, -3.5, 5.5);
+  const hero = new Hero(mapFrom((column) => (column < 8 ? L : L + 7)), 8, -3.5, 5.5);
   run(hero, 1.5, ['up', 'right'], 0);
   assert.ok(hero.x <= -HERO_HALF_SIZE + 1e-9, `x was ${hero.x}`);
   assert.ok(hero.z < 5.5 - 2, `z was ${hero.z}: he should have slid up the wall`);
 });
 
 test('he can step down any distance, but eases down rather than teleporting', () => {
-  const hero = new Hero(mapFrom((column) => (column < 8 ? 5 : 0)), 4, -2.5, 0.5);
-  assert.equal(hero.y, tileHeight(5));
+  const hero = new Hero(mapFrom((column) => (column < 8 ? L + 5 : L)), 4, -2.5, 0.5);
+  assert.equal(hero.y, tileHeight(L + 5));
   // Walk until he is off the high ground, one frame at a time.
   let sawHalfway = false;
   for (let i = 0; i < 240; i++) {
     hero.update(1 / 60, ['right'], 0);
-    if (hero.y < tileHeight(5) && hero.y > tileHeight(0)) sawHalfway = true;
+    if (hero.y < tileHeight(L + 5) && hero.y > tileHeight(L)) sawHalfway = true;
   }
   assert.ok(sawHalfway, 'the height should pass through values between the two levels');
   run(hero, 1, [], 0);
-  assert.equal(hero.y, tileHeight(0));
+  assert.equal(hero.y, tileHeight(L));
 });
 
 test('standing on a step edge, he rests on the highest tile his footprint touches', () => {
   // He straddles columns 7 (level 1) and 8 (level 2): he must stand on level 2.
-  const hero = new Hero(mapFrom((column) => (column < 8 ? 1 : 2)), 4, -0.2, 0.5);
-  assert.equal(hero.ground, tileHeight(2));
+  const hero = new Hero(mapFrom((column) => (column < 8 ? L + 1 : L + 2)), 4, -0.2, 0.5);
+  assert.equal(hero.ground, tileHeight(L + 2));
 });
 
 test('a zero-length frame changes nothing and never produces NaN', () => {
@@ -194,4 +208,58 @@ test('walking blends the bob in, and standing still fades it out', () => {
   run(hero, 1, [], 0);
   assert.ok(hero.walkBlend < 0.01);
   assert.equal(hero.walkPhase, phase, 'the hop cycle stops advancing when he stops');
+});
+
+// --- Water, peaks and difficult ground ---------------------------------------
+
+/** A map that is `base` everywhere except for one column set to `special`. */
+function stripeMap(base: number, special: number, column = 8): HeightMap {
+  return mapFrom((c) => (c === column ? special : base));
+}
+
+test('he cannot walk into water (the lowest level)', () => {
+  const hero = new Hero(stripeMap(L, WATER_LEVEL), 4, -3.5, 0.5);
+  run(hero, 4, ['right'], 0);
+  // The water starts at world x = 0; his footprint must stay left of it.
+  assert.ok(hero.x <= -HERO_HALF_SIZE + 1e-9, `x was ${hero.x}`);
+});
+
+test('he cannot climb onto a peak (the highest level), even a gentle slope up', () => {
+  const hero = new Hero(stripeMap(PEAK_LEVEL - 2, PEAK_LEVEL), 4, -3.5, 0.5);
+  run(hero, 4, ['right'], 0);
+  assert.ok(hero.x <= -HERO_HALF_SIZE + 1e-9, `x was ${hero.x}`);
+});
+
+test('he walks at half speed on the level above the water and the level below the peak', () => {
+  for (const level of [WATER_LEVEL + 1, PEAK_LEVEL - 1]) {
+    const hero = new Hero(flatMap(level), 4, -6.5, 0.5);
+    run(hero, 1, ['right'], 0);
+    const travelled = hero.x + 6.5;
+    assert.ok(Math.abs(travelled - HERO_SPEED * DIFFICULT_SPEED_FACTOR) < 1e-6, `level ${level}: travelled ${travelled}`);
+  }
+});
+
+test('his hop slows down with his speed on difficult ground', () => {
+  const hero = new Hero(flatMap(WATER_LEVEL + 1), 4, -6.5, 0.5);
+  const normal = new Hero(flatMap(L), 4, -6.5, 0.5);
+  run(hero, 1, ['right'], 0);
+  run(normal, 1, ['right'], 0);
+  assert.ok(Math.abs(hero.walkPhase - normal.walkPhase * DIFFICULT_SPEED_FACTOR) < 1e-9);
+});
+
+test('all other levels walk at full speed', () => {
+  for (const level of [WATER_LEVEL + 2, L, PEAK_LEVEL - 2]) {
+    const hero = new Hero(flatMap(level), 4, -6.5, 0.5);
+    run(hero, 1, ['right'], 0);
+    assert.ok(Math.abs(hero.x + 6.5 - HERO_SPEED) < 1e-6, `level ${level}`);
+  }
+});
+
+test('with no start given he starts on walkable ground, not in water or on a peak', () => {
+  // The middle four tiles are water, the rest is land.
+  const map = mapFrom((c, r) => (c >= 7 && c <= 8 && r >= 7 && r <= 8 ? WATER_LEVEL : L));
+  const hero = new Hero(map, 4);
+  assert.notEqual(hero.ground, tileHeight(WATER_LEVEL));
+  assert.ok(Math.abs(hero.x) >= 1 || Math.abs(hero.z) >= 1);
+  assert.ok(LEVELS > 4);
 });
