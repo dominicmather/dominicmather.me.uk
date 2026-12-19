@@ -28,7 +28,8 @@ canvas {
 /* --- On-screen A / B buttons (see src/input/touchButtons.ts) -------------- */
 
 /* Hidden by default, so mouse-and-keyboard devices never see them. */
-.touch-pad {
+.touch-pad,
+.touch-dpad {
   display: none;
 }
 
@@ -36,7 +37,7 @@ canvas {
 @media (pointer: coarse) {
   .touch-pad {
     display: flex;
-    gap: 20px;
+    gap: 12px;
     position: fixed;
 
     /* Keep clear of the rounded corners and home bar on modern phones.
@@ -46,8 +47,8 @@ canvas {
   }
 
   .touch-button {
-    width: 72px;
-    height: 72px;
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
     border: 2px solid #00e5ff;
     background: rgba(5, 7, 13, 0.55);
@@ -64,6 +65,43 @@ canvas {
   /* Visible feedback while a finger is down. */
   .touch-button:active {
     background: rgba(0, 229, 255, 0.35);
+  }
+
+  /* The walking pad: a plus shape on the left, laid out on a 3 x 3 grid. */
+  .touch-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 4px;
+    position: fixed;
+    left: calc(20px + env(safe-area-inset-left));
+    bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .touch-dir {
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+  }
+
+  .touch-dir-up {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .touch-dir-left {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .touch-dir-right {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .touch-dir-down {
+    grid-column: 2;
+    grid-row: 3;
   }
 
   /* Stagger the two buttons like a classic pad: B lower-left of A. */

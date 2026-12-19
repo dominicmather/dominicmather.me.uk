@@ -26,6 +26,15 @@ export interface Theme {
      */
     readonly levels: readonly number[];
   };
+  /** The hero's colours. */
+  readonly hero: {
+    /** The body. Bright, so he stands out against every terrain colour. */
+    readonly body: number;
+    /** The whites of his eyes. */
+    readonly eye: number;
+    /** The pupils. */
+    readonly pupil: number;
+  };
   /** Colour and strength of the two lights. */
   readonly ambient: { readonly colour: number; readonly intensity: number };
   readonly sun: { readonly colour: number; readonly intensity: number };
@@ -49,6 +58,7 @@ export const gridNight: Theme = {
       0xd6b57d, 0xc7b495, 0xb9b1a4, 0xd2d0cd, 0xeaeae9, 0xffffff,
     ],
   },
+  hero: { body: 0xff4d8d, eye: 0xffffff, pupil: 0x10131a },
   ambient: { colour: 0xffffff, intensity: 0.45 },
   sun: { colour: 0xffffff, intensity: 1.2 },
 };

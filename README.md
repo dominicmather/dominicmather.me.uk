@@ -3,17 +3,19 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M2, "Seeded terrain". A chunk of blocky hills and valleys built
-from a seed (the same seed always makes the same land), seen through an
-isometric camera whose view you turn in smooth 90 degree steps. M0 ("Hello
-cube") proved the build and deploy chain and M1 added the camera.
+**Status:** M3, "The hero walks". A small pink tetrahedron walks over a chunk
+of blocky hills and valleys built from a seed (the same seed always makes the
+same land), seen through an isometric camera whose view you turn in smooth 90
+degree steps. M0 ("Hello cube") proved the build and deploy chain, M1 added
+the camera and M2 the terrain.
 
 ## Controls
 
-| Pad button | Keyboard | Touch screen        | Does                       |
-| ---------- | -------- | ------------------- | -------------------------- |
-| A          | A        | round **A** button  | Turn the view clockwise    |
-| B          | D        | round **B** button  | Turn the view anticlockwise|
+| Pad button | Keyboard             | Touch screen        | Does                        |
+| ---------- | -------------------- | ------------------- | --------------------------- |
+| Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
+| A          | E                    | round **A** button  | Turn the view clockwise     |
+| B          | Q                    | round **B** button  | Turn the view anticlockwise |
 | Select     | Shift    | (later)             | Themes, from M5            |
 | Start      | Enter    | (later)             | Pause, later               |
 
@@ -70,7 +72,8 @@ src/main.ts                 Wires the pieces together
 src/theme.ts                Colour themes
 src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning
-src/input/                  Keyboard and touch buttons -> A, B, Select, Start
+src/input/                  Keyboard and touch -> walking directions and A, B, Select, Start
+src/hero/                   The hero: movement, ground following, and his mesh
 src/world/                  Terrain data, how it is drawn, and the stage
 src/style.css               Page styles
 vite.config.ts              Build tool settings
@@ -93,6 +96,8 @@ words, with experiments to try.
 - [`docs/02-seeded-terrain.md`](docs/02-seeded-terrain.md): seeds, hashing,
   value and fractal noise, heightmaps, instanced meshes, golden tests, and ten
   experiments to try.
+- [`docs/03-the-hero-walks.md`](docs/03-the-hero-walks.md): screen-relative
+  movement, facing, step-up and sliding, the tetrahedron's geometry, touch pad.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
   comparisons to things you may know from backend and CDK work.
 
@@ -103,7 +108,7 @@ words, with experiments to try.
 | M0 | Hello cube                 | Build tools, 3D basics, deployment (done)         |
 | M1 | Isometric stage            | Orthographic camera, grid floor, snapped turns (done) |
 | M2 | Seeded terrain             | One chunk of procedural terrain (done)            |
-| M3 | Tetrahedron walks          | Hero, input layer, collision                      |
+| M3 | Tetrahedron walks          | Hero, input layer, collision (done)               |
 | M4 | Wrapping world             | Many chunks that wrap round                       |
 | M5 | Grid night / toy-box day   | Light and dark themes                             |
 | M6 | Collect and inflate        | Platonic-solid collectibles, bits, saving         |

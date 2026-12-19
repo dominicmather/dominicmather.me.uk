@@ -5,6 +5,8 @@ is one. New terms get added as each milestone introduces them.
 
 **Action.** One of the four pad buttons (A, B, Select, Start). Game code reacts to actions, not to physical keys, so keyboard, touch and later gamepad can all drive the same game.
 
+**Barycentric coordinates.** Describing a point inside a triangle as a weighted mix of its three corners (weights add up to 1). We use them to put the hero's eyes exactly on his front face.
+
 **Bundler.** A tool that combines many source files into a few optimised ones
 for the browser. Vite is our bundler.
 
@@ -29,6 +31,8 @@ the number of frames, so the speed is the same on slow and fast screens.
 **Hash function.** A function that scrambles its input into a number that looks random but is perfectly repeatable. Same input, same output, always.
 
 **Heightmap.** A grid of numbers saying how high the ground is at each place. Our terrain is a heightmap of whole-number levels.
+
+**Held input.** A key or button that is *down right now* (a state we poll each frame), as opposed to an *event* like "was just pressed". Walking uses held input; turning the view uses events.
 
 **Instancing.** Drawing many copies of one shape in a single draw call, each with its own position, size and colour. Three.js class `InstancedMesh`.
 
@@ -71,12 +75,18 @@ Three.js uses radians for every rotation.
 
 **Seed.** The starting number fed to a generator. The same seed always gives the same result.
 
+**Screen-relative.** Directions measured against what you see (up the screen, down the screen) rather than the world's own axes. Turning the view changes which world direction "up" means.
+
 **Snap point.** One of the allowed resting angles for the camera (or, later, the hero's heading). With 4 angles the snap points are 90 degrees apart.
 
 **Spherical coordinates.** Describing a position by distance plus two angles (here pitch and yaw) instead of x, y, z. Handy for orbiting a point.
 
 **Static site.** A website that is only files, with no server-side code. GitHub
 Pages hosts these for free.
+
+**Step-up.** The most a walker may climb in one move. Higher than that and the block is a wall; lower and he simply walks up it.
+
+**Tetrahedron.** The simplest solid: four triangular faces, four corners. The hero's first body.
 
 **Unit test.** A small automatic check of one piece of code. Run all of ours with `npm test`.
 
