@@ -16,10 +16,13 @@ export const LEVELS = 24;
 
 /**
  * World units of height per level. Level 0 is still one step tall (a flat tile
- * lying on the floor), so the lowest ground is 0.5 high and the highest, at
- * level 5, is 3.0 high.
+ * lying on the floor), so the lowest ground is 0.125 high and the highest, at
+ * level 23, is 3.0 high.
+ *
+ * This is the ONE place the value lives. The drawn terrain and the hero's
+ * ground-following both read it from here, so they can never disagree.
  */
-export const HEIGHT_STEP = 0.5;
+export const HEIGHT_STEP = 0.125;
 
 /** The height in world units of the top of a tile at a given level. */
 export function tileHeight(level: number): number {
