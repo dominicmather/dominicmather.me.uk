@@ -15,6 +15,18 @@ export const CHUNK_SIZE = 16;
 export const LEVELS = 6;
 
 /**
+ * World units of height per level. Level 0 is still one step tall (a flat tile
+ * lying on the floor), so the lowest ground is 0.5 high and the highest, at
+ * level 5, is 3.0 high.
+ */
+export const HEIGHT_STEP = 0.5;
+
+/** The height in world units of the top of a tile at a given level. */
+export function tileHeight(level: number): number {
+  return (level + 1) * HEIGHT_STEP;
+}
+
+/**
  * How zoomed-in the noise is. The noise changes over 1 unit; dividing the tile
  * position by 7 stretches that to about 7 tiles per "bump", so hills are
  * several tiles wide. Smaller number of tiles per bump = busier, bumpier land.
@@ -85,4 +97,47 @@ export function generateHeightMap(
     }
   }
   return { size, levels };
+}
+
+// ---------------------------------------------------------------------------
+// Looking up the ground at a WORLD position.
+//
+// The map is a grid indexed from 0, but the world is centred on the origin:
+// a chunk of 16 tiles runs from -8 to +8 in x and z, and tile (0, 0) is the one
+// whose corner is at (-8, -8). These helpers convert between the two, so the
+// hero (who lives in world coordinates) can ask "how high is the ground here?".
+// ---------------------------------------------------------------------------
+
+/**
+ * Which tile column or row does a world coordinate fall in? The answer is
+ * clamped to the map, so asking about a spot just outside the chunk gives the
+ * nearest edge tile instead of an error.
+ */
+export function tileIndexAt(map: HeightMap, worldCoordinate: number): number {
+  const index = Math.floor(worldCoordinate + map.size / 2);
+  return Math.min(Math.max(index, 0), map.size - 1);
+}
+
+/** Height (world units) of the top of the tile that contains world point (x, z). */
+export function heightAtWorld(map: HeightMap, x: number, z: number): number {
+  return tileHeight(levelAt(map, tileIndexAt(map, x), tileIndexAt(map, z)));
+}
+
+/**
+ * The height of the ground under a square footprint centred on (x, z) that
+ * reaches `halfSize` out in every direction: the HIGHEST tile the square
+ * touches.
+ *
+ * A body is not a point. If part of him overlaps a taller block he would
+ * visibly sink into it, so he has to stand on the tallest thing under him.
+ * Checking the four corners is enough, because a footprint smaller than one
+ * tile can touch at most four tiles and every one of them contains a corner.
+ */
+export function groundUnder(map: HeightMap, x: number, z: number, halfSize: number): number {
+  return Math.max(
+    heightAtWorld(map, x - halfSize, z - halfSize),
+    heightAtWorld(map, x + halfSize, z - halfSize),
+    heightAtWorld(map, x - halfSize, z + halfSize),
+    heightAtWorld(map, x + halfSize, z + halfSize),
+  );
 }
