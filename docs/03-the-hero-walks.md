@@ -85,8 +85,8 @@ The ground under him is the **highest** tile under the four corners of his
 footprint (`groundUnder`), so he never clips a block. Before any move we compare
 the ground at the new spot with the ground here:
 
-- **rise <= 0.5 (`MAX_STEP_UP`, four levels)**: fine, he walks up it.
-- **rise > 0.5**: a wall; the move is refused.
+- **rise <= 0.75 (`MAX_STEP_UP`, six levels)**: fine, he walks up it.
+- **rise > 0.75**: a wall; the move is refused.
 - **any drop**: allowed, and he falls (his height eases down quickly).
 
 Moving along x and z *separately* gives **sliding**: walk diagonally into a wall
@@ -94,7 +94,7 @@ and you glide along it instead of stopping dead, which feels much kinder to a
 small player. His visible height eases towards the ground, but is never allowed
 to sink more than 0.2 below it, so a big climb looks like a hop, not a wade.
 
-**Can he get trapped?** A one-off analysis script found every tile reachable from the centre across 20 seeds at the M3 values (6 levels). With 24 levels of 0.125 each, a limit of 0.25 left a few pits, so the limit is 0.5.
+**Can he get trapped?** A one-off analysis script found every tile reachable from the centre across 20 seeds at the M3 values (6 levels). With 24 levels of 0.125 each, small limits left a few pits. Later work on water and peaks raised the limit to 0.75; see `03b-special-terrain.md`.
 
 ## Idea 6: building a tetrahedron
 
