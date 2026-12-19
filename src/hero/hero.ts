@@ -6,7 +6,14 @@
 
 import { approachAngle } from '../math/angles.ts';
 import { approach } from '../math/smoothing.ts';
-import { groundUnder, type HeightMap } from '../world/terrain.ts';
+import {
+  footprintTouchesForbidden,
+  groundUnder,
+  type HeightMap,
+  levelAtWorld,
+  speedFactorForLevel,
+} from '../world/terrain.ts';
+import { findSpawn } from './spawn.ts';
 import { type Direction, resolveHeading, screenHeadingToWorld } from './direction.ts';
 
 /**
@@ -22,12 +29,13 @@ export const HERO_SPEED = 3.2;
  * The tallest single step he can climb, in world units. Taller cliffs block
  * him; he slides along them instead. Falling is always allowed, however far.
  *
- * It is generous on purpose: with the current terrain, a limit of 0.5 (four
- * levels) leaves no tile without a way out (0.25 left a few pits), and the game must never leave a
- * small child stuck in a pit. Written in world units rather than levels so it
- * keeps its meaning if the number of levels changes.
+ * It is generous on purpose, because the game must never leave a small child
+ * stuck in a pit. With water and peaks now off limits, 20 test worlds still
+ * had a few pits he could drop into but not climb out of at 0.5 (four levels)
+ * or 0.625; at 0.75 (six levels) none did. Written in world units rather than
+ * levels so it keeps its meaning if the number of levels changes.
  */
-export const MAX_STEP_UP = 0.5;
+export const MAX_STEP_UP = 0.75;
 
 /** How eagerly he turns to face a new heading (see approachAngle). */
 const TURN_RATE = 16;
@@ -76,16 +84,18 @@ export class Hero {
   /**
    * @param map     the terrain he walks on
    * @param angles  how many headings he can walk in: 4, 8, 16 or 0 for free
-   * @param startX  where he starts, in world units (default: the middle of
-   *                the tile just right of and below the world origin)
+   * @param startX  where he starts, in world units. Leave out startX and
+   *                startZ to start on the walkable tile nearest the middle,
+   *                in the biggest connected area (see spawn.ts)
    */
-  constructor(map: HeightMap, angles: number, startX = 0.5, startZ = 0.5) {
+  constructor(map: HeightMap, angles: number, startX?: number, startZ?: number) {
     this.map = map;
     this.angles = angles;
     // He may not go closer to the edge than his own half-width.
     this.limit = map.size / 2 - HERO_HALF_SIZE;
-    this.x = startX;
-    this.z = startZ;
+    const spawn = startX === undefined || startZ === undefined ? findSpawn(map, MAX_STEP_UP) : null;
+    this.x = startX ?? spawn?.x ?? 0.5;
+    this.z = startZ ?? spawn?.z ?? 0.5;
     this.ground = groundUnder(map, this.x, this.z, HERO_HALF_SIZE);
     this.y = this.ground;
   }
@@ -105,10 +115,13 @@ export class Hero {
       this.facing = approachAngle(this.facing, heading, TURN_RATE, dt);
 
       // Distance = speed x time, so he covers the same ground per second on
-      // any screen. (The same idea as the camera easing in M1.)
+      // any screen. (The same idea as the camera easing in M1.) On difficult
+      // ground (mud, deep snow) the speed is halved; the hop is slowed by the
+      // same amount so he visibly plods rather than glides.
+      const factor = speedFactorForLevel(levelAtWorld(this.map, this.x, this.z));
       const direction = screenHeadingToWorld(heading, cameraYawDegrees);
-      this.tryMove(direction.x * HERO_SPEED * dt, direction.z * HERO_SPEED * dt);
-      this.walkPhase += HOP_RATE * dt;
+      this.tryMove(direction.x * HERO_SPEED * factor * dt, direction.z * HERO_SPEED * factor * dt);
+      this.walkPhase += HOP_RATE * factor * dt;
     }
 
     this.walkBlend = approach(this.walkBlend, heading === null ? 0 : 1, BOB_BLEND_RATE, dt);
@@ -142,6 +155,9 @@ export class Hero {
     const nextX = Math.min(Math.max(this.x + dx, -this.limit), this.limit);
     const nextZ = Math.min(Math.max(this.z + dz, -this.limit), this.limit);
     if (nextX === this.x && nextZ === this.z) return false;
+
+    // Water and snow-capped peaks are off limits: he may not overlap one.
+    if (footprintTouchesForbidden(this.map, nextX, nextZ, HERO_HALF_SIZE)) return false;
 
     // Step-up rule: the ground at the new spot may be at most MAX_STEP_UP
     // above the ground here. (The tiny extra absorbs floating point error.)
