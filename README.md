@@ -5,7 +5,7 @@ built as a learning project with TypeScript, Vite and Three.js.
 
 **Status:** M3, "The hero walks". A small pink tetrahedron walks over a chunk
 of blocky hills and valleys built from a seed (the same seed always makes the
-same land), seen through an isometric camera whose view you turn in smooth 90
+same land), with twinkling water and snow, seen through an isometric camera whose view you turn in smooth 90
 degree steps. M0 ("Hello cube") proved the build and deploy chain, M1 added
 the camera and M2 the terrain.
 
@@ -18,6 +18,10 @@ the camera and M2 the terrain.
 | B          | Q                    | round **B** button  | Turn the view anticlockwise |
 | Select     | Shift    | (later)             | Themes, from M5            |
 | Start      | Enter    | (later)             | Pause, later               |
+
+Water (the lowest level) and snow-capped peaks (the highest) are off limits, the
+levels next to them (mud, deep snow) halve your speed, and both special levels
+sparkle.
 
 URL options: `?seed=volcano` (any text picks a different world), `?angles=8`
 (also `16`, or `0` for free turning), `?debug`
@@ -74,7 +78,7 @@ src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning
 src/input/                  Keyboard and touch -> walking directions and A, B, Select, Start
 src/hero/                   The hero: movement, ground following, and his mesh
-src/world/                  Terrain data, how it is drawn, and the stage
+src/world/                  Terrain data, how it is drawn, the stage, and sparkles
 src/style.css               Page styles
 vite.config.ts              Build tool settings
 tsconfig.json               TypeScript settings
@@ -98,6 +102,8 @@ words, with experiments to try.
   experiments to try.
 - [`docs/03-the-hero-walks.md`](docs/03-the-hero-walks.md): screen-relative
   movement, facing, step-up and sliding, the tetrahedron's geometry, touch pad.
+- [`docs/03b-special-terrain.md`](docs/03b-special-terrain.md): water and
+  peaks you cannot enter, mud and deep snow, and the sparkle shader.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
   comparisons to things you may know from backend and CDK work.
 
@@ -116,3 +122,8 @@ words, with experiments to try.
 | M8 | Body evolution             | The hero's shapes and levels                      |
 | M9 | Customise                  | The machine, colours, gradients, shapes           |
 | M10| Sound and polish           | Music, effects, big touch controls                |
+
+**Planned follow-up (with M7):** replace the fixed step-up limit
+(`MAX_STEP_UP` in `src/hero/hero.ts`, currently 0.75) with a jumping mechanic.
+Still to decide: which button jumps (A and B turn the view), and how to keep
+the "never trapped in a pit" guarantee that the generous step limit gives today.
