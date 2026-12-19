@@ -7,6 +7,8 @@ is one. New terms get added as each milestone introduces them.
 
 **Barycentric coordinates.** Describing a point inside a triangle as a weighted mix of its three corners (weights add up to 1). We use them to put the hero's eyes exactly on his front face.
 
+**Additive blending.** Drawing by *adding* a colour to what is already on screen instead of replacing it. It makes glows and sparkles.
+
 **Bundler.** A tool that combines many source files into a few optimised ones
 for the browser. Vite is our bundler.
 
@@ -18,6 +20,8 @@ draws the 3D scene onto one.
 **Ease-out.** Movement that starts fast and slows to a stop, like a ball rolling to rest. Feels natural, and is why camera turns look smooth rather than mechanical.
 
 **Fractal noise.** Several layers of noise added together, each twice as detailed and half as strong as the one before (also called fBm). Gives big shapes with smaller detail on top, like real terrain.
+
+**Flood fill.** Starting at one tile and spreading to every connected neighbour that meets a rule. We use it to find connected areas of walkable land.
 
 **Frame.** One drawn picture. A game redraws about 60 frames per second.
 
@@ -60,6 +64,8 @@ manager. We use them only as build tools. The finished game needs neither.
 
 **Pitch.** The angle the camera looks down from, above the horizon.
 
+**Point (graphics).** A single position the GPU draws as a small square facing the screen. Cheap, so thousands are fine. Used for sparkles.
+
 **Procedural generation.** Making content by rules and a seed instead of storing it. Our world is computed, not saved.
 
 **Pure function.** A function whose output depends only on its inputs and that changes nothing else. Easy to test. Most of `src/math/` is pure.
@@ -76,6 +82,8 @@ Three.js uses radians for every rotation.
 **Seed.** The starting number fed to a generator. The same seed always gives the same result.
 
 **Screen-relative.** Directions measured against what you see (up the screen, down the screen) rather than the world's own axes. Turning the view changes which world direction "up" means.
+
+**Shader.** A small program that runs on the graphics card. Ours turns each sparkle point into a flashing star.
 
 **Snap point.** One of the allowed resting angles for the camera (or, later, the hero's heading). With 4 angles the snap points are 90 degrees apart.
 
