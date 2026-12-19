@@ -1,15 +1,17 @@
 /**
- * M2: "Seeded terrain".
+ * M3: "The tetrahedron walks".
  *
- * M1 gave us an ORTHOGRAPHIC isometric camera that turns in snapped steps
- * round a still world. M2 replaces its test blocks with real terrain made
- * from a SEED: the same seed always builds the same land, and a different
- * seed builds different land.
+ * M2 built terrain from a seed. M3 puts a hero on it: a tetrahedron who walks
+ * about the land, climbs small steps, is stopped by tall cliffs, and always
+ * faces the way he is going.
  *
- * The view still turns in smooth, snapped 90 degree steps:
+ * Walking is SCREEN-RELATIVE: W always walks up the screen (away from the
+ * camera) and S towards it, whichever way the view is turned. When the view
+ * turns, he turns with it, so he keeps facing the same way on the screen.
  *
- *   A (A key / on-screen A) : turn the view clockwise
- *   B (D key / on-screen B) : turn the view anticlockwise
+ *   W A S D or arrow keys   : walk (on a touch screen: the arrow pad)
+ *   E (on-screen A button)  : turn the view clockwise
+ *   Q (on-screen B button)  : turn the view anticlockwise
  *
  * This file is the "composition root": it creates the pieces and connects
  * them. The real logic lives in the other files:
@@ -17,12 +19,14 @@
  *   theme.ts            colours
  *   math/*.ts           angle, smoothing, seed and noise maths (unit tested)
  *   iso/cameraRig.ts    the isometric camera and its snapped turning
- *   input/*.ts          keyboard and touch buttons -> A / B / Select / Start
+ *   input/*.ts          keyboard and touch -> walking directions and A / B / Select / Start
+ *   hero/*.ts           the hero's rules (hero.ts), directions, and his mesh
  *   world/*.ts          the terrain data, how it is drawn, and the stage
  *
  * URL options (handy while learning):
  *   ?seed=volcano  build the world from a different seed (any text)
- *   ?angles=8      allow 8 directions instead of 4 (also 16, or 0 for free)
+ *   ?angles=8      allow 8 directions instead of 4 (also 16, or 0 for free);
+ *                  the hero and the camera share this setting
  *   ?debug         expose `window.iso` in the browser console for experiments
  */
 
@@ -30,6 +34,8 @@ import './style.css';
 
 import { Vector3, WebGLRenderer } from 'three';
 
+import { Hero } from './hero/hero.ts';
+import { buildHeroMesh } from './hero/heroMesh.ts';
 import { Input } from './input/input.ts';
 import { addTouchButtons } from './input/touchButtons.ts';
 import { IsoCameraRig } from './iso/cameraRig.ts';
@@ -72,12 +78,20 @@ container.appendChild(renderer.domElement);
 // --- The pieces ------------------------------------------------------------
 const terrain = generateHeightMap(seed);
 const scene = buildStage(activeTheme, terrain);
+
+// The hero: `hero` holds his state (position, facing), `heroView` draws it.
+const hero = new Hero(terrain, angles);
+const heroView = buildHeroMesh(activeTheme);
+scene.add(heroView.root);
+
 const rig = new IsoCameraRig(angles, FIT_SIZE);
 rig.resize(window.innerWidth / window.innerHeight);
 
 const input = new Input();
 input.on('A', () => rig.turnClockwise());
 input.on('B', () => rig.turnAnticlockwise());
+// Walking is not an event but a held state: each frame the loop asks the input
+// layer which directions are down (see update() below).
 // Select (themes, M5) and Start (pause, later) have no job yet.
 
 addTouchButtons(container, input);
@@ -94,28 +108,48 @@ window.addEventListener('resize', () => {
 // screen's refresh rate. (M0 achieved the same by reading the clock directly.)
 let lastTimeMs = 0;
 
+/**
+ * Advance the game by `dt` seconds. The ORDER matters: the camera moves first,
+ * because the hero's idea of "up the screen" depends on where it is.
+ */
+function update(dt: number): void {
+  rig.update(dt);
+  hero.update(dt, input.heldDirections(), rig.currentYawDegrees);
+  heroView.sync(hero, rig.currentYawDegrees);
+}
+
 renderer.setAnimationLoop((timeMs: number) => {
   // Clamp dt. If the tab was in the background for a minute, the first frame
   // back would otherwise report dt = 60 and make everything jump.
   const dt = Math.min((timeMs - lastTimeMs) / 1000, 0.1);
   lastTimeMs = timeMs;
 
-  rig.update(dt);
+  update(dt);
   renderer.render(scene, rig.camera);
 });
 
 // --- Debug hook ------------------------------------------------------------
 // With `?debug` in the address, the browser console can reach the game's
-// parts. Try:  iso.rig.turnClockwise()   or   iso.input.trigger('A')
+// parts. Try:  iso.rig.turnClockwise()   iso.input.trigger('A')   iso.hero.x
 // It is also how the automated browser checks in this project look inside.
 if (params.has('debug')) {
   (window as unknown as { iso: unknown }).iso = {
     rig,
     input,
+    hero,
+    heroView,
     seedText,
     terrain,
     // `renderer.info.render.calls` is how many draw calls the last frame used.
     renderer,
+    /**
+     * Run the game for `seconds` in fixed 1/60 second steps without drawing,
+     * so checks can be exact however slow the real frame rate is.
+     */
+    advance(seconds: number): void {
+      const frames = Math.round(seconds * 60);
+      for (let i = 0; i < frames; i++) update(1 / 60);
+    },
     /**
      * Where does a world point appear on screen? Returns pixel coordinates
      * (x right, y down) measured from the top-left of the window.

@@ -13,7 +13,8 @@ keyboard and on a phone. Checked by automated browser tests as well as by eye.
 > Experiments 6 and 8 below only apply to the M1 version of the stage (look at
 > the M1 commit in the git history to try them).
 
-Try it: `npm run dev`, then press the **A** key (pad A) and the **D** key (pad B), or tap the round
+Try it: `npm run dev`, then press the **E** key (pad A) and the **Q** key (pad B) (at M1 these were
+**A** and **D**; M3 moved them to free WASD for walking), or tap the round
 buttons on a touch screen.
 
 ## What changed from M0
