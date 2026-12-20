@@ -33,6 +33,8 @@ export const GROUND_SIZE = 128;
 export interface Stage {
   readonly scene: Scene;
   readonly floor: Group;
+  /** Recolour the sky, floor, grid and lights for another theme. */
+  setTheme(theme: Theme): void;
 }
 
 export function buildStage(theme: Theme): Stage {
@@ -42,10 +44,8 @@ export function buildStage(theme: Theme): Stage {
   // --- Ground -------------------------------------------------------------
   // A PlaneGeometry stands upright by default, so turn it a quarter turn
   // (-90 degrees, in radians) about x to lie flat.
-  const ground = new Mesh(
-    new PlaneGeometry(GROUND_SIZE, GROUND_SIZE),
-    new MeshStandardMaterial({ color: theme.floor, roughness: 1 }),
-  );
+  const groundMaterial = new MeshStandardMaterial({ color: theme.floor, roughness: 1 });
+  const ground = new Mesh(new PlaneGeometry(GROUND_SIZE, GROUND_SIZE), groundMaterial);
   ground.rotation.x = -Math.PI / 2;
 
   // The floor follows the hero (moved in whole tiles, so the grid lines never
@@ -56,8 +56,12 @@ export function buildStage(theme: Theme): Stage {
   // GridHelper draws line squares: total size, number of cells, colour of the
   // centre lines, colour of the other lines. It is raised a sliver so the
   // lines do not z-fight with the ground sheet.
-  const grid = new GridHelper(GROUND_SIZE, GROUND_SIZE, theme.gridLine, theme.gridLine);
-  grid.position.y = 0.01;
+  const makeGrid = (colour: number): GridHelper => {
+    const grid = new GridHelper(GROUND_SIZE, GROUND_SIZE, colour, colour);
+    grid.position.y = 0.01;
+    return grid;
+  };
+  let grid = makeGrid(theme.gridLine);
   floor.add(grid);
   scene.add(floor);
 
@@ -65,11 +69,30 @@ export function buildStage(theme: Theme): Stage {
   // chunks as the hero walks.
 
   // --- Lights -------------------------------------------------------------
-  scene.add(new AmbientLight(theme.ambient.colour, theme.ambient.intensity));
+  const ambient = new AmbientLight(theme.ambient.colour, theme.ambient.intensity);
+  scene.add(ambient);
 
   const sun = new DirectionalLight(theme.sun.colour, theme.sun.intensity);
   sun.position.set(3, 8, 5); // rays travel from here towards the origin
   scene.add(sun);
 
-  return { scene, floor };
+  return {
+    scene,
+    floor,
+    setTheme(next: Theme): void {
+      (scene.background as Color).set(next.background);
+      groundMaterial.color.set(next.floor);
+      // A GridHelper's colours are baked into its vertices when it is made, so
+      // the simplest recolour is to swap it for a new one (freeing the old).
+      floor.remove(grid);
+      grid.geometry.dispose();
+      (grid.material as { dispose(): void }).dispose();
+      grid = makeGrid(next.gridLine);
+      floor.add(grid);
+      ambient.color.set(next.ambient.colour);
+      ambient.intensity = next.ambient.intensity;
+      sun.color.set(next.sun.colour);
+      sun.intensity = next.sun.intensity;
+    },
+  };
 }

@@ -61,7 +61,7 @@ export class ChunkManager {
   readonly root = new Group();
 
   private readonly world: World;
-  private readonly theme: Theme;
+  private theme: Theme;
   private readonly pixelRatio: number;
   private readonly loaded = new Map<string, LoadedChunk>();
   private lastTime = 0;
@@ -105,6 +105,21 @@ export class ChunkManager {
       if (!this.loaded.has(key)) this.loaded.set(key, this.build(cx, cz));
     }
     for (const chunk of this.loaded.values()) chunk.sparkles.update(seconds);
+  }
+
+  /**
+   * Switch to another theme. Each chunk's colours are baked into its mesh when
+   * it is built, so the simple, safe way is to throw the loaded chunks away;
+   * the next update() rebuilds the same chunks in the new colours (about 25
+   * chunks, a few tens of milliseconds, once per switch).
+   */
+  setTheme(theme: Theme): void {
+    this.theme = theme;
+    for (const chunk of this.loaded.values()) {
+      this.root.remove(chunk.group);
+      disposeTree(chunk.group);
+    }
+    this.loaded.clear();
   }
 
   /**

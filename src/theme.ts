@@ -8,6 +8,11 @@
 // pair of digits is red, green and blue from 00 (none) to ff (full).
 
 export interface Theme {
+  /**
+   * Short machine name, used in the address (`?theme=day`), when remembering
+   * the choice, and as the page's `data-theme` so the CSS can follow along.
+   */
+  readonly id: 'night' | 'day';
   /** Name shown to humans (and later, in a theme picker). */
   readonly name: string;
   /** The colour behind everything. */
@@ -49,6 +54,7 @@ export interface Theme {
 
 /** "Grid night": a dark world with glowing cyan lines. */
 export const gridNight: Theme = {
+  id: 'night',
   name: 'Grid night',
   background: 0x05070d,
   floor: 0x0a1220,
@@ -71,5 +77,88 @@ export const gridNight: Theme = {
   sun: { colour: 0xffffff, intensity: 1.2 },
 };
 
-/** The theme currently in use. M5 will make this switchable. */
-export const activeTheme: Theme = gridNight;
+/**
+ * Build a smooth list of `count` colours from a few key colours.
+ *
+ * `stops` are [position, colour] pairs, positions counted from 0 to count - 1,
+ * listed in order. Between two stops each of red, green and blue is blended in
+ * a straight line (linear interpolation: "lerp"). Writing 24 colours by hand
+ * is error-prone; writing 8 key colours and letting this fill in the rest is
+ * easy to read and easy to tweak.
+ */
+export function colourRamp(stops: ReadonlyArray<readonly [number, number]>, count: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < count; i++) {
+    // Find the pair of stops this position falls between.
+    let upper = stops.findIndex(([position]) => position >= i);
+    if (upper === -1) upper = stops.length - 1;
+    const lower = Math.max(0, upper - 1);
+    const [p0, c0] = stops[lower] as readonly [number, number];
+    const [p1, c1] = stops[upper] as readonly [number, number];
+    const t = p1 === p0 ? 0 : Math.min(1, Math.max(0, (i - p0) / (p1 - p0)));
+    let colour = 0;
+    for (const shift of [16, 8, 0]) {
+      const a = (c0 >> shift) & 0xff;
+      const b = (c1 >> shift) & 0xff;
+      colour |= Math.round(a + (b - a) * t) << shift;
+    }
+    out.push(colour);
+  }
+  return out;
+}
+
+/**
+ * "Toy-box day": a light, bright, friendly world. Pale sky, saturated plastic
+ * colours and dark navy outlines (like a toy catalogue), instead of Tron's
+ * glowing lines on black.
+ */
+export const toyBoxDay: Theme = {
+  id: 'day',
+  name: 'Toy-box day',
+  background: 0xbfe8ff,
+  floor: 0xe6f6ff,
+  gridLine: 0x9fd0ea,
+  edge: 0x23406b,
+  terrain: {
+    // Key colours, level by level (24 levels, 0 to 23): bright water, pale
+    // shallows, sandy mud on the shore (levels 2 to 4), then a long run of
+    // greens warming to yellow, orange rock, and ice-blue white snow. The top
+    // is a touch blue rather than pure white so that white snow glints still
+    // show against it.
+    levels: colourRamp(
+      [
+        [0, 0x2a8fe6],
+        [1, 0x58b4f0],
+        [2, 0xe0c98f],
+        [4, 0xcdb27c],
+        [5, 0x7fd45a],
+        [11, 0x4fc258],
+        [15, 0xb6e04a],
+        [18, 0xf2c14e],
+        [20, 0xe39a5c],
+        [21, 0xc8b8b0],
+        [22, 0xd6e4f2],
+        [23, 0xeaf3fb],
+      ],
+      24,
+    ),
+  },
+  hero: { body: 0xff3d7f, eye: 0xffffff, pupil: 0x10131a },
+  sparkle: { water: 0xffffff, snow: 0xffffff },
+  ambient: { colour: 0xffffff, intensity: 0.8 },
+  sun: { colour: 0xfff1d6, intensity: 1.0 },
+};
+
+/** Every theme, in the order Select cycles through them. */
+export const THEMES: readonly Theme[] = [gridNight, toyBoxDay];
+
+/** The theme after `current` in the cycle, wrapping round to the first. */
+export function nextTheme(current: Theme): Theme {
+  const index = THEMES.indexOf(current);
+  return THEMES[(index + 1) % THEMES.length] as Theme;
+}
+
+/** Look a theme up by its id, or undefined if there is no such theme. */
+export function themeById(id: string | null | undefined): Theme | undefined {
+  return THEMES.find((theme) => theme.id === id);
+}

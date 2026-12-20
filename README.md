@@ -3,12 +3,13 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M4, "The wrapping world". A small pink tetrahedron walks round a
-big world of blocky hills, valleys, water and snowy peaks built from a seed
-(the same seed always makes the same land). Walk off one edge and you arrive at
-the opposite one, like Pac-Man. The camera follows him and you turn the view in
-smooth 90 degree steps. M0 ("Hello cube") proved the build and deploy chain, M1
-added the camera, M2 the terrain and M3 the hero.
+**Status:** M5, "Grid night and toy-box day". A small pink tetrahedron walks
+round a big wrapping world of blocky hills, valleys, rippling water and snowy
+peaks built from a seed (the same seed always makes the same land), in a dark
+glowing "Grid night" look or a bright "Toy-box day" look. The camera follows
+him and you turn the view in smooth 90 degree steps. M0 ("Hello cube") proved
+the build and deploy chain, M1 added the camera, M2 the terrain, M3 the hero,
+and M4 the wrapping world.
 
 ## Controls
 
@@ -17,14 +18,14 @@ added the camera, M2 the terrain and M3 the hero.
 | Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
 | A          | E                    | round **A** button  | Swing the view to the right |
 | B          | Q                    | round **B** button  | Swing the view to the left  |
-| Select     | Shift    | (later)             | Themes, from M5            |
+| Select     | Shift    | small half-moon button, top right | Switch between night and day |
 | Start      | Enter    | (later)             | Pause, later               |
 
 Water (the lowest level) and snow-capped peaks (the highest) are off limits, the
 levels next to them (mud, deep snow) halve your speed, water shows drifting
 ripples and snow twinkles.
 
-URL options: `?seed=volcano` (any text picks a different world), `?world=5`
+URL options: `?theme=day` (or `night`), `?seed=volcano` (any text picks a different world), `?world=5`
 (chunks round the world, 5 to 64, default 8), `?fps` (shows a frames-per-second
 readout), `?angles=8`
 (also `16`, or `0` for free turning), `?debug`
@@ -80,6 +81,7 @@ src/theme.ts                Colour themes
 src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning
 src/input/                  Keyboard and touch -> walking directions and A, B, Select, Start
+src/theme.ts, themeStore.ts   The two colour themes, and remembering the choice
 src/hero/                   The hero: movement, ground following, and his mesh
 src/world/                  Terrain data, the wrapping world, chunk loading, drawing, sparkles
 src/style.css               Page styles
@@ -109,6 +111,8 @@ words, with experiments to try.
   peaks you cannot enter, mud and deep snow, and the sparkle shader.
 - [`docs/04-wrapping-world.md`](docs/04-wrapping-world.md): torus noise, the
   wrapping world, chunk loading, camera follow.
+- [`docs/05-themes.md`](docs/05-themes.md): the day theme, colour ramps,
+  switching themes cleanly, remembering the choice.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
   comparisons to things you may know from backend and CDK work.
 
@@ -121,7 +125,7 @@ words, with experiments to try.
 | M2 | Seeded terrain             | One chunk of procedural terrain (done)            |
 | M3 | Tetrahedron walks          | Hero, input layer, collision (done)               |
 | M4 | Wrapping world             | Many chunks that wrap round (done)                |
-| M5 | Grid night / toy-box day   | Light and dark themes                             |
+| M5 | Grid night / toy-box day   | Light and dark themes (done)                      |
 | M6 | Collect and inflate        | Platonic-solid collectibles, bits, saving         |
 | M7 | Direction levels           | 4, 8, 16 and free movement                        |
 | M8 | Body evolution             | The hero's shapes and levels                      |
