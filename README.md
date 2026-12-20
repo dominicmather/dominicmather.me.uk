@@ -15,8 +15,8 @@ added the camera, M2 the terrain and M3 the hero.
 | Pad button | Keyboard             | Touch screen        | Does                        |
 | ---------- | -------------------- | ------------------- | --------------------------- |
 | Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
-| A          | E                    | round **A** button  | Turn the view clockwise     |
-| B          | Q                    | round **B** button  | Turn the view anticlockwise |
+| A          | E                    | round **A** button  | Swing the view to the right |
+| B          | Q                    | round **B** button  | Swing the view to the left  |
 | Select     | Shift    | (later)             | Themes, from M5            |
 | Start      | Enter    | (later)             | Pause, later               |
 
@@ -25,7 +25,8 @@ levels next to them (mud, deep snow) halve your speed, and both special levels
 sparkle.
 
 URL options: `?seed=volcano` (any text picks a different world), `?world=5`
-(chunks round the world, 5 to 64, default 16), `?angles=8`
+(chunks round the world, 5 to 64, default 8), `?fps` (shows a frames-per-second
+readout), `?angles=8`
 (also `16`, or `0` for free turning), `?debug`
 (exposes `window.iso` in the console for experiments).
 

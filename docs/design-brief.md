@@ -50,7 +50,7 @@ Theme options grow with the hero's level. He starts with just the two looks abov
 
 The world wraps around like Pac-Man: walk off one edge and arrive at the opposite one. That makes it endless to walk but finite in size, so memory stays bounded. A true sphere is awkward in isometric (distorted grid, awkward poles), so we wrap a flat world instead and can fake a tiny-planet horizon with a shader later.
 
-- **Chunks:** the world is a fixed grid of square chunks. Starting guess, to be tuned: 16 by 16 tiles per chunk, 32 by 32 chunks in the wrap. As built in M4: 24 by 24 tiles per chunk and 16 by 16 chunks (384 by 384 tiles), with a 5 by 5 window of chunk meshes kept round the hero.
+- **Chunks:** the world is a fixed grid of square chunks. Starting guess, to be tuned: 16 by 16 tiles per chunk, 32 by 32 chunks in the wrap. As built in M4: 24 by 24 tiles per chunk and 8 by 8 chunks (192 by 192 tiles), with a 5 by 5 window of chunk meshes kept round the hero.
 - **Seeded generation:** terrain comes from seeded noise, so the same seed always gives the same world, and a seed can be shared.
 - **Seamless wrapping:** noise is sampled on a torus (a 4D trick) so the left and right edges, and top and bottom, match.
 - **Inflate and deflate:** unexplored space is a bare wireframe grid. Collecting things inflates nearby chunks, with terrain rising out of the grid in colour. Chunks furthest from him deflate back to wireframe, so only a fixed number are active at once.
@@ -127,8 +127,8 @@ The game never reads the keyboard directly. An input layer turns keyboard, touch
 | Action | Keyboard | Proposed use |
 | --- | --- | --- |
 | Move | Arrows or WASD | Walk, relative to the screen |
-| A | E | Turn the view one step clockwise |
-| B | Q | Turn the view one step anticlockwise |
+| A | E | Swing the view one step to the right |
+| B | Q | Swing the view one step to the left |
 | Select | Shift | Cycle through the unlocked themes |
 | Start | Enter | Pause or open a simple menu |
 

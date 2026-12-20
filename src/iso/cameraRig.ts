@@ -73,7 +73,7 @@ export class IsoCameraRig {
   private currentYaw = BASE_YAW_DEGREES;
 
   /** Side of the square that must always be visible; see resize(). */
-  private readonly fitSize: number;
+  private fitSize: number;
 
   /**
    * @param angles   4, 8, 16, or 0 for free.
@@ -166,8 +166,13 @@ export class IsoCameraRig {
    * `fitSize` units always fits ("contain"): on a wide window the height
    * limits us, on a tall phone screen the width does. Extra space shows more
    * of the surroundings rather than stretching anything.
+   *
+   * @param aspect   window width divided by height
+   * @param fitSize  optionally a new side length; main.ts changes it with the
+   *                 window size so a big desktop screen shows more world
    */
-  resize(aspect: number): void {
+  resize(aspect: number, fitSize: number = this.fitSize): void {
+    this.fitSize = fitSize;
     const half = this.fitSize / 2;
     const halfWidth = aspect >= 1 ? half * aspect : half;
     const halfHeight = aspect >= 1 ? half : half / aspect;
