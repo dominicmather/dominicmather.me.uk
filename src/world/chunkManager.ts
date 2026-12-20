@@ -19,7 +19,7 @@
 import { Group, type Mesh, type Object3D } from 'three';
 
 import type { Theme } from '../theme.ts';
-import { buildSparkles, type Sparkles } from './sparkles.ts';
+import { buildSparkles, rippleDirectionForSeed, type Sparkles } from './sparkles.ts';
 import { buildTerrainMesh } from './terrainMesh.ts';
 import type { World } from './world.ts';
 
@@ -133,7 +133,10 @@ export class ChunkManager {
     const map = this.world.chunkMap(cx, cz); // the data, wrapped round the world
     const group = new Group();
     group.add(buildTerrainMesh(map, this.theme));
-    const sparkles = buildSparkles(map, this.theme, this.pixelRatio);
+    const sparkles = buildSparkles(map, this.theme, {
+      pixelRatio: this.pixelRatio,
+      rippleDirection: rippleDirectionForSeed(this.world.seed), // one direction for the whole world
+    });
     sparkles.update(this.lastTime);
     group.add(sparkles.root);
     // The mesh is built centred on its own origin, so move it to the middle of

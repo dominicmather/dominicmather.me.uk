@@ -5,7 +5,7 @@ rest, both in how they play and how they look.
 
 | Level (of 24) | What it is | Rule | Look |
 | ------------- | ---------- | ---- | ---- |
-| 0 (lowest)    | Water      | Off limits | Cool blue-white glints |
+| 0 (lowest)    | Water      | Off limits | Small white ripples drifting one way |
 | 1             | Mud by the water | Half speed | (normal) |
 | 2 to 21       | Ordinary land | Full speed | (normal) |
 | 22            | Deep snow  | Half speed | (normal) |
@@ -45,39 +45,65 @@ can make but a climb he cannot is a pit. Two protections:
    `MAX_STEP_UP` to 0.75 (six levels) left none. (Measured with the scratch
    script that flood-fills forwards from the start and backwards to it.)
 
-## Sparkles (`src/world/sparkles.ts`)
+## Water ripples and snow glints (`src/world/sparkles.ts`)
+
+The two special levels get two different effects, both drawn by a small GPU
+program (a *shader*) so that hundreds of them cost almost nothing.
+
+### Snow: twinkling glints
 
 Each glint is a **point**: one position the GPU draws as a small camera-facing
-square. We use three ideas:
+square. The shader turns each square into a soft four-pointed star and makes it
+flash. The brightness is `pow(max(sin(t), 0), 6)`: the sine wave with its
+negative half cut off and the rest sharpened, giving a short bright flash and a
+long dark gap. Each point has its own random *phase*, so they do not flash in
+step. Snow glints also drift slowly down through a band above the tile.
 
-- **Points, not meshes.** Hundreds of glints still cost just two draw calls
-  (one for water, one for snow).
-- **A shader.** A tiny GPU program turns each square into a soft four-pointed
-  star and makes it flash. The brightness is `pow(max(sin(t), 0), 6)`: the
-  sine wave with its negative half cut off and the rest sharpened, giving a
-  short bright flash and a long dark gap. Each point has its own random
-  *phase*, so they do not flash in step.
-- **Additive blending.** The glint's colour is *added* to what is behind, so
-  it glows. Depth testing stays on, so blocks in front still hide glints
-  behind them, but depth writing is off, so glints never hide anything.
+### Water: ripples
 
-Water glints hover at random heights just above the surface. Snow glints start
-low and slowly drift down through a band above the tile, then reappear at the
-top, like drifting flakes. Positions come from the same hash function as the
-terrain (not `Math.random`), so a given seed always twinkles in the same places.
-Colours are in the theme (`sparkle.water`, `sparkle.snow`).
+A glint is a dot facing the screen, but a ripple lies *flat on the water*. So
+each ripple is a small flat square (a **quad**: four corners, two triangles)
+lying just above the surface, and the shader draws a thin pointed **chevron**
+(a "^" shape) inside it. The chevron is the line `x = 0.5 - 0.9 * |y|`: it
+points forward at `y = 0` and its arms sweep back and out, fading towards
+their ends, which is what makes the tip look pointed. The camera looks down at
+an angle, so the chevrons appear squashed and flat on the water, as ripples
+should.
+
+Every ripple, each frame of its seven-second life:
+
+- **drifts** about one tile along the world's ripple direction,
+- **grows** a little as it spreads,
+- **fades** in and out (`sin` squared over its life), then starts again.
+
+Each has a random timing offset, so they are never at the same stage. The
+**direction is the same for every ripple in the world** and is chosen from the
+seed (`rippleDirectionForSeed`), so one world's ripples always run the same
+way and another seed's go another way.
+
+All of it is *additive blending* (the colour is added to what is behind it, so
+it glows) with depth testing on (blocks in front still hide ripples behind
+them) and depth writing off (ripples never hide anything). Positions and
+timings come from the same hash function as the terrain, not `Math.random`, so
+a given seed always ripples in the same places.
+
+A shader gotcha worth knowing: GLSL reserves words like `half` that look
+harmless. The first version failed in the browser with "Illegal use of
+reserved word", which no unit test could catch because tests do not run
+shaders. The browser check now includes watching for shader errors.
 
 ## Experiments
 
 1. In `terrain.ts`, set `DIFFICULT_SPEED_FACTOR` to 0.25 and wade through the mud.
-2. In `sparkles.ts`, change `GLINT_SIZE`, or the `6.0` power in the vertex
-   shader (smaller = longer, softer glows).
-3. Change `WATER_PER_TILE` to 12 for a shimmering lake.
+2. In `sparkles.ts`, change `RIPPLE_SECONDS` (slower or faster ripples),
+   `RIPPLES_PER_TILE`, or `GLINT_SIZE` and the `6.0` power in the snow shader.
+3. Change the chevron's `0.9` slope in the ripple fragment shader for wider or
+   narrower points.
 4. Try `?seed=volcano` or `?seed=zebra` to see very different amounts of water
    and snow.
 
 ## Known limits
 
 - Snow glints are subtle against the pale peak tops; they read best at the edges.
-- Water is still a solid dark-blue block with glints on it; a wave animation
-  is a possible later addition.
+- Water is still a solid dark-blue block with ripples on it. Ripples drifting
+  off the edge of a lake are hidden by the taller land beside it.
