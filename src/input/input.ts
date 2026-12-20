@@ -35,7 +35,7 @@ export type ActionHandler = () => void;
  *
  * The view-turn keys are Q and E, either side of W, so the left hand can
  * walk with WASD and turn the view without moving. E is the A button (turn
- * clockwise) and Q is the B button (turn anticlockwise).
+ * right) and Q is the B button (turn left).
  */
 const KEY_TO_ACTION: Readonly<Record<string, Action>> = {
   KeyE: 'A',

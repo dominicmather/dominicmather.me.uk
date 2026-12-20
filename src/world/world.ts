@@ -6,7 +6,7 @@
 // the far right is built to join up with the terrain at the far left.
 //
 // The whole world's HEIGHTS are generated once at start-up and kept in one
-// small array (one byte per tile: 384 x 384 tiles is only 147 KB). What is
+// small array (one byte per tile: 192 x 192 tiles is only 37 KB). What is
 // loaded and unloaded as you walk is not the data but the 3D MESHES, a few
 // chunks at a time (see chunkManager.ts). Data is cheap, pixels are not.
 //
@@ -16,7 +16,7 @@
 import { CHUNK_SIZE, generateHeightMap, type HeightMap, type TileSource } from './terrain.ts';
 
 /** Chunks along one side of the world, unless the URL says otherwise. */
-export const DEFAULT_WORLD_CHUNKS = 16;
+export const DEFAULT_WORLD_CHUNKS = 8;
 
 /**
  * The smallest allowed world, in chunks per side. The chunk manager keeps a
