@@ -33,6 +33,8 @@ export function wrapIndex(n: number, size: number): number {
 export class World implements TileSource {
   /** Tiles along each side (chunksPerSide x CHUNK_SIZE). */
   readonly size: number;
+  /** The number the terrain (and everything else seeded) was generated from. */
+  readonly seed: number;
   readonly chunksPerSide: number;
   readonly chunkSize: number;
   /** The wrapping world's first tile is column 0, row 0. */
@@ -45,6 +47,7 @@ export class World implements TileSource {
     if (chunksPerSide < MIN_WORLD_CHUNKS) {
       throw new Error(`A world needs at least ${MIN_WORLD_CHUNKS} chunks per side, got ${chunksPerSide}`);
     }
+    this.seed = seed;
     this.chunksPerSide = chunksPerSide;
     this.chunkSize = chunkSize;
     this.size = chunksPerSide * chunkSize;

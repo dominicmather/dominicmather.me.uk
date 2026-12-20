@@ -21,8 +21,8 @@ added the camera, M2 the terrain and M3 the hero.
 | Start      | Enter    | (later)             | Pause, later               |
 
 Water (the lowest level) and snow-capped peaks (the highest) are off limits, the
-levels next to them (mud, deep snow) halve your speed, and both special levels
-sparkle.
+levels next to them (mud, deep snow) halve your speed, water shows drifting
+ripples and snow twinkles.
 
 URL options: `?seed=volcano` (any text picks a different world), `?world=5`
 (chunks round the world, 5 to 64, default 16), `?angles=8`
