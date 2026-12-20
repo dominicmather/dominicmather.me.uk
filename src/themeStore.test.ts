@@ -12,6 +12,9 @@ function fakeStore(initial: Record<string, string> = {}): TextStore & { data: Re
     setItem: (key, value) => {
       data[key] = value;
     },
+    removeItem: (key) => {
+      delete data[key];
+    },
   };
 }
 
@@ -20,6 +23,9 @@ const brokenStore: TextStore = {
     throw new Error('storage blocked');
   },
   setItem() {
+    throw new Error('storage blocked');
+  },
+  removeItem() {
     throw new Error('storage blocked');
   },
 };
