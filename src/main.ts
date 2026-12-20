@@ -14,8 +14,8 @@
  * turns, he turns with it, so he keeps facing the same way on the screen.
  *
  *   W A S D or arrow keys   : walk (on a touch screen: the arrow pad)
- *   E (on-screen A button)  : turn the view clockwise
- *   Q (on-screen B button)  : turn the view anticlockwise
+ *   E (on-screen A button)  : swing the view round to the right
+ *   Q (on-screen B button)  : swing the view round to the left
  *
  * This file is the "composition root": it creates the pieces and connects
  * them. The real logic lives in the other files:
@@ -34,6 +34,7 @@
  *                  the hero and the camera share this setting
  *   ?world=8       chunks along each side of the world (5 to 64, default 16);
  *                  a small world is quick to walk all the way round
+ *   ?fps           show a frames-per-second readout in the corner
  *   ?debug         expose `window.iso` in the browser console for experiments
  */
 
@@ -79,14 +80,44 @@ const worldChunks = Number.isFinite(requestedChunks)
 // Whatever the value, the loaded chunks reach at least 48 units from him.
 const FIT_SIZE = 16;
 
+// ...but never let one world unit get bigger than this many CSS pixels. A
+// phone is about 390 pixels across, so 16 units is 24 pixels per unit: fine.
+// A desktop window 900 pixels tall would make it 56, which feels zoomed in
+// (and, because the hero walks a fixed number of units a second, sluggish
+// relative to the screen). So on big windows we show more units instead.
+const MAX_PIXELS_PER_UNIT = 32;
+
+// The loaded chunks reach at least 48 units from the hero, so never show
+// more than this many units across or the edge of the loaded world could
+// creep into view.
+const MAX_FIT_SIZE = 40;
+
+/** How many world units the shorter side of the window should show. */
+function fitSizeFor(width: number, height: number): number {
+  const wanted = Math.min(width, height) / MAX_PIXELS_PER_UNIT;
+  return Math.min(Math.max(FIT_SIZE, wanted), MAX_FIT_SIZE);
+}
+
 // --- Renderer (as in M0) ---------------------------------------------------
 const container = document.getElementById('app');
 if (!container) {
   throw new Error('Could not find the #app element in index.html');
 }
 
+// How many real screen pixels to draw per CSS pixel. A sharp (high-DPI) screen
+// has a ratio of 2 or 3, which means 4 to 9 times as many pixels to paint for
+// the same window, and the graphics card must paint every one, many times
+// over (blocks overlap). So we cap the ratio at 2, and also cap the TOTAL
+// number of pixels at about a 1080p screen's worth: a big, sharp desktop
+// window is then drawn slightly softer rather than slowly.
+const MAX_RENDER_PIXELS = 2_200_000;
+function pixelRatioFor(width: number, height: number): number {
+  const budget = Math.sqrt(MAX_RENDER_PIXELS / (width * height));
+  return Math.max(1, Math.min(window.devicePixelRatio, 2, budget));
+}
+
 const renderer = new WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
 renderer.setSize(window.innerWidth, window.innerHeight);
 container.appendChild(renderer.domElement);
 
@@ -107,11 +138,15 @@ scene.add(heroView.root);
 
 const rig = new IsoCameraRig(angles, FIT_SIZE);
 rig.snapFocus(hero.x, hero.y, hero.z); // start looking at him; from then on the camera follows
-rig.resize(window.innerWidth / window.innerHeight);
+rig.resize(window.innerWidth / window.innerHeight, fitSizeFor(window.innerWidth, window.innerHeight));
 
 const input = new Input();
-input.on('A', () => rig.turnClockwise());
-input.on('B', () => rig.turnAnticlockwise());
+// A (the E key, the right-hand button) swings the view round to the RIGHT; B
+// (the Q key, the left-hand button) swings it to the left. Swinging the camera
+// right makes the world appear to rotate anticlockwise on screen, hence the
+// seemingly swapped method names.
+input.on('A', () => rig.turnAnticlockwise());
+input.on('B', () => rig.turnClockwise());
 // Walking is not an event but a held state: each frame the loop asks the input
 // layer which directions are down (see update() below).
 // Select (themes, M5) and Start (pause, later) have no job yet.
@@ -120,8 +155,9 @@ addTouchButtons(container, input);
 
 // --- Resize ----------------------------------------------------------------
 window.addEventListener('resize', () => {
+  renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  rig.resize(window.innerWidth / window.innerHeight);
+  rig.resize(window.innerWidth / window.innerHeight, fitSizeFor(window.innerWidth, window.innerHeight));
 });
 
 // --- The loop --------------------------------------------------------------
@@ -157,6 +193,26 @@ function update(dt: number): void {
   heroView.sync(hero, rig.currentYawDegrees);
 }
 
+// `?fps` shows a small frames-per-second readout, to tell "it feels slow" from
+// "it IS slow" when trying the game on a new device.
+let showFps: ((dt: number) => void) | null = null;
+if (params.has('fps')) {
+  const readout = document.createElement('div');
+  readout.style.cssText =
+    'position:fixed;top:8px;left:8px;padding:2px 6px;font:12px monospace;color:#7fffd4;background:#000a;z-index:9;pointer-events:none';
+  document.body.appendChild(readout);
+  let frames = 0;
+  let seconds = 0;
+  showFps = (dt: number): void => {
+    frames++;
+    seconds += dt;
+    if (seconds < 0.5) return;
+    readout.textContent = `${Math.round(frames / seconds)} fps, pixel ratio ${renderer.getPixelRatio().toFixed(2)}, ${renderer.info.render.calls} draws`;
+    frames = 0;
+    seconds = 0;
+  };
+}
+
 renderer.setAnimationLoop((timeMs: number) => {
   // Clamp dt. If the tab was in the background for a minute, the first frame
   // back would otherwise report dt = 60 and make everything jump.
@@ -165,6 +221,7 @@ renderer.setAnimationLoop((timeMs: number) => {
 
   update(dt);
   renderer.render(scene, rig.camera);
+  showFps?.(dt);
 });
 
 // --- Debug hook ------------------------------------------------------------
@@ -180,6 +237,7 @@ if (params.has('debug')) {
     seedText,
     world,
     chunks,
+    scene,
     // `renderer.info.render.calls` is how many draw calls the last frame used.
     renderer,
     /**

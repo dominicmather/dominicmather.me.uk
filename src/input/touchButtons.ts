@@ -33,8 +33,8 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
   pad.className = 'touch-pad';
 
   pad.append(
-    makeButton('B', 'Turn view anticlockwise', input),
-    makeButton('A', 'Turn view clockwise', input),
+    makeButton('B', 'Turn view left', input),
+    makeButton('A', 'Turn view right', input),
   );
   container.appendChild(pad);
 }
