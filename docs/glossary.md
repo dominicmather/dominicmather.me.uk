@@ -12,6 +12,8 @@ is one. New terms get added as each milestone introduces them.
 **Bundler.** A tool that combines many source files into a few optimised ones
 for the browser. Vite is our bundler.
 
+**CSS custom property.** A named value in a stylesheet (`--button-line`) that other rules read with `var(...)`. Change it in one place and everything using it follows. Our themes work this way.
+
 **Chunk.** A square block of terrain (24 x 24 tiles). The world is a grid of chunks, and only those near the hero are drawn.
 
 **Canvas.** An HTML element (`<canvas>`) that code can draw pixels onto. Three.js
@@ -22,6 +24,8 @@ draws the 3D scene onto one.
 **Ease-out.** Movement that starts fast and slows to a stop, like a ball rolling to rest. Feels natural, and is why camera turns look smooth rather than mechanical.
 
 **Fractal noise.** Several layers of noise added together, each twice as detailed and half as strong as the one before (also called fBm). Gives big shapes with smaller detail on top, like real terrain.
+
+**Lerp (linear interpolation).** Blending two values in a straight line: `a + (b - a) * t`, with t from 0 (all a) to 1 (all b). Used for colour ramps and easing.
 
 **Flood fill.** Starting at one tile and spreading to every connected neighbour that meets a rule. We use it to find connected areas of walkable land.
 

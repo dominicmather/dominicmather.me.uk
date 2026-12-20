@@ -10,7 +10,23 @@ body {
 
   /* Same colour as the 3D scene's background (see main.ts), so there is no
      flash of a different colour while the page loads. */
-  background: #05070d;
+  background: var(--page-background);
+}
+
+/* Colours that change with the theme. main.ts sets data-theme on <html>:
+   "night" (the default) or "day". Everything below reads these variables. */
+:root {
+  --page-background: #05070d;
+  --button-line: #00e5ff;
+  --button-fill: rgba(5, 7, 13, 0.55);
+  --button-pressed: rgba(0, 229, 255, 0.35);
+}
+
+:root[data-theme='day'] {
+  --page-background: #bfe8ff;
+  --button-line: #23406b;
+  --button-fill: rgba(255, 255, 255, 0.6);
+  --button-pressed: rgba(35, 64, 107, 0.3);
 }
 
 /* The container fills the whole window. */
@@ -50,9 +66,9 @@ canvas {
     width: 60px;
     height: 60px;
     border-radius: 50%;
-    border: 2px solid #00e5ff;
-    background: rgba(5, 7, 13, 0.55);
-    color: #00e5ff;
+    border: 2px solid var(--button-line);
+    background: var(--button-fill);
+    color: var(--button-line);
     font: bold 28px system-ui, sans-serif;
 
     /* Stop the browser selecting text or zooming on a double tap. */
@@ -64,7 +80,7 @@ canvas {
 
   /* Visible feedback while a finger is down. */
   .touch-button:active {
-    background: rgba(0, 229, 255, 0.35);
+    background: var(--button-pressed);
   }
 
   /* The walking pad: a plus shape on the left, laid out on a 3 x 3 grid. */
@@ -102,6 +118,16 @@ canvas {
   .touch-dir-down {
     grid-column: 2;
     grid-row: 3;
+  }
+
+  /* The theme switch: small, top right, clear of the notch. */
+  .touch-select {
+    position: fixed;
+    top: calc(16px + env(safe-area-inset-top));
+    right: calc(16px + env(safe-area-inset-right));
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
   }
 
   /* Stagger the two buttons like a classic pad: B lower-left of A. */

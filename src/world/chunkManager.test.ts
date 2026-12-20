@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { gridNight } from '../theme.ts';
+import { gridNight, toyBoxDay } from '../theme.ts';
 import { chunkKey, ChunkManager, chunkWindow, LOAD_RADIUS } from './chunkManager.ts';
 import { CHUNK_SIZE } from './terrain.ts';
 import { MIN_WORLD_CHUNKS, World } from './world.ts';
@@ -70,4 +70,16 @@ test('shift() slides every chunk and renumbers it, rebuilding nothing', () => {
   manager.update(-5 + world.size - world.size + 0, 30, 0.1); // same spot, new numbering: x = -5
   assert.deepEqual(manager.root.children, before, 'the same meshes, not rebuilt');
   assert.ok(manager.isLoaded(-1, 1), 'the chunk he was standing in is now chunk -1');
+});
+
+test('switching theme rebuilds the loaded chunks in the new colours, with nothing left over', () => {
+  const manager = newManager();
+  manager.update(60, 60, 0);
+  const before = [...manager.root.children];
+  manager.setTheme(toyBoxDay);
+  assert.equal(manager.loadedCount, 0);
+  assert.equal(manager.root.children.length, 0, 'old chunks removed from the scene');
+  manager.update(60, 60, 0.1);
+  assert.equal(manager.loadedCount, 25);
+  assert.ok(before.every((old) => !manager.root.children.includes(old)), 'all chunks are new');
 });

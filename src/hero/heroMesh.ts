@@ -41,6 +41,8 @@ export interface HeroView {
   readonly root: Group;
   /** Move and turn everything to match the hero's state. Call once per frame. */
   sync(hero: Hero, cameraYawDegrees: number): void;
+  /** Recolour him for another theme. */
+  setTheme(theme: Theme): void;
   /** The horizontal direction his front faces, as a unit vector. */
   front(): { readonly x: number; readonly z: number };
 }
@@ -90,8 +92,10 @@ export function buildHeroMesh(theme: Theme): HeroView {
   geometry.computeVertexNormals();
 
   const body = new Group();
-  body.add(new Mesh(geometry, new MeshStandardMaterial({ color: theme.hero.body, roughness: 0.55, metalness: 0.05 })));
-  body.add(new LineSegments(new EdgesGeometry(geometry), new LineBasicMaterial({ color: theme.edge })));
+  const bodyMaterial = new MeshStandardMaterial({ color: theme.hero.body, roughness: 0.55, metalness: 0.05 });
+  const edgeMaterial = new LineBasicMaterial({ color: theme.edge });
+  body.add(new Mesh(geometry, bodyMaterial));
+  body.add(new LineSegments(new EdgesGeometry(geometry), edgeMaterial));
 
   // --- Eyes, on the front face --------------------------------------------
   // A point on a triangle can be described by "barycentric coordinates": three
@@ -158,6 +162,13 @@ export function buildHeroMesh(theme: Theme): HeroView {
       // It shrinks a little as he hops, as a real shadow would.
       shadow.position.y = hero.ground - hero.y + 0.03;
       shadow.scale.setScalar(1 - (hop / HOP_HEIGHT) * 0.2);
+    },
+
+    setTheme(next) {
+      bodyMaterial.color.set(next.hero.body);
+      edgeMaterial.color.set(next.edge);
+      eyeMaterial.color.set(next.hero.eye);
+      pupilMaterial.color.set(next.hero.pupil);
     },
 
     front() {
