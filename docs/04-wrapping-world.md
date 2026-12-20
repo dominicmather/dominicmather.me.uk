@@ -7,8 +7,8 @@ Pac-Man, with a camera that follows the hero and only the nearby chunks drawn.
 unit tests, and by a headless-browser run that crosses both seams and walks a
 whole lap.
 
-Try it: `npm run dev` and walk. The default world is 16 x 16 chunks (384 x 384
-tiles), which takes about two minutes to cross. Add `?world=5` for the smallest
+Try it: `npm run dev` and walk. The default world is 8 x 8 chunks (192 x 192
+tiles), which takes about a minute to cross. Add `?world=5` for the smallest
 world (120 tiles, about 40 seconds round).
 
 ## What is new
@@ -42,14 +42,14 @@ repeats twice as often, so give it twice the period and it covers exactly the
 same distance. Every octave then fits the world, and the sum does too.
 
 The world's width in tiles is divided into a *whole number* of noise squares
-(width / 7, rounded: 55 squares for 384 tiles), and the tiles are stretched very
-slightly to fit (6.98 tiles per square instead of 7).
+(width / 7, rounded: 27 squares for 192 tiles), and the tiles are stretched very
+slightly to fit (7.1 tiles per square instead of 7).
 
 A test checks that the join is no rougher than any ordinary pair of neighbours.
 
 ## Idea 2: the whole world's data, but only nearby meshes
 
-Heights are cheap: one byte per tile, so 384 x 384 is 147 KB, generated in
+Heights are cheap: one byte per tile, so 192 x 192 is 37 KB, generated in
 a fraction of a second at start-up and kept in one array (`World`). Drawing is
 the expensive part: 147,000 blocks would swamp a phone. So the **meshes** are
 built only for a window of chunks round the hero.
@@ -108,6 +108,27 @@ slide along under the hero in *whole tiles* (`Math.round`), so the grid lines
 always stay on tile edges and never appear to slide. The terrain covers it all
 within the loaded window; the floor is what you would see beyond.
 
+## Follow-up: desktop zoom, pixel budget, and the keys
+
+Testing on a desktop showed it too zoomed in and slow.
+
+- **Zoom.** `FIT_SIZE` made the shorter side of the window show 16 units, so a
+  tall desktop window made each unit 56 pixels wide against 24 on a phone.
+  Now a unit is never more than 32 CSS pixels (`MAX_PIXELS_PER_UNIT`), so a big
+  window shows more world (up to 40 units), and a phone is unchanged.
+- **Slowness.** The likely cost is pixels: the graphics card paints every pixel
+  of a sharp (high-DPI) screen, which can be 4 to 9 times as many as CSS pixels
+  suggest, and blocks overlap, so many are painted more than once. A headless
+  software renderer took 3 times as long per frame at 2880 x 1600 pixels as at
+  1440 x 800, in line with this. Zooming out also draws more blocks, so the
+  pixel budget matters more now. The fix is `pixelRatioFor`: it caps the ratio
+  at 2 and the total at about 2.2 million pixels (roughly a 1080p screen), so a
+  big sharp window is drawn slightly softer instead of slowly. Add `?fps` to
+  the address to show a frames-per-second readout and check on your own device.
+- **Keys.** E (the A button) now swings the view round to the right and Q (the
+  B button) to the left. The code names are the opposite of what you see: when
+  the camera swings right, the world appears to rotate anticlockwise.
+
 ## Tests
 
 116 unit tests in all. New: `world.test.ts` (periodic noise, wrapping tiles,
@@ -117,7 +138,7 @@ other, `wrapShift` reported once, a whole lap, walls across the seam).
 
 ## Experiments
 
-1. `?world=5`, then walk right until you come back round.
+1. `?world=5`, then walk right until you come back round. Try `?fps` too.
 2. In `chunkManager.ts`, set `LOAD_RADIUS` to 1 and zoom out (`FIT_SIZE` 40 in
    `main.ts`) to see the edge of the loaded world appear and disappear.
 3. In `world.ts`, change `DEFAULT_WORLD_CHUNKS` (the design brief guessed 32).
