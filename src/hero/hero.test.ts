@@ -7,7 +7,8 @@ import {
   PEAK_LEVEL,
   tileHeight,
   WATER_LEVEL,
-  type HeightMap,
+  centredSource,
+  type TileSource,
 } from '../world/terrain.ts';
 import { HERO_HALF_SIZE, HERO_SPEED, Hero, MAX_STEP_UP } from './hero.ts';
 
@@ -19,17 +20,17 @@ import { HERO_HALF_SIZE, HERO_SPEED, Hero, MAX_STEP_UP } from './hero.ts';
 const L = 8;
 
 /** A map where every tile has the same level, so only the hero's rules matter. */
-function flatMap(level = L + 1, size = 16): HeightMap {
-  return { size, levels: new Uint8Array(size * size).fill(level) };
+function flatMap(level = L + 1, size = 16): TileSource {
+  return centredSource({ size, levels: new Uint8Array(size * size).fill(level) });
 }
 
 /** A map built from a function of (column, row), for walls and drops. */
-function mapFrom(levelAt: (column: number, row: number) => number, size = 16): HeightMap {
+function mapFrom(levelAt: (column: number, row: number) => number, size = 16): TileSource {
   const levels = new Uint8Array(size * size);
   for (let row = 0; row < size; row++) {
     for (let column = 0; column < size; column++) levels[row * size + column] = levelAt(column, row);
   }
-  return { size, levels };
+  return centredSource({ size, levels });
 }
 
 /** Run the hero for `seconds` at `fps` frames per second. */
@@ -213,7 +214,7 @@ test('walking blends the bob in, and standing still fades it out', () => {
 // --- Water, peaks and difficult ground ---------------------------------------
 
 /** A map that is `base` everywhere except for one column set to `special`. */
-function stripeMap(base: number, special: number, column = 8): HeightMap {
+function stripeMap(base: number, special: number, column = 8): TileSource {
   return mapFrom((c) => (c === column ? special : base));
 }
 
@@ -262,4 +263,49 @@ test('with no start given he starts on walkable ground, not in water or on a pea
   assert.notEqual(hero.ground, tileHeight(WATER_LEVEL));
   assert.ok(Math.abs(hero.x) >= 1 || Math.abs(hero.z) >= 1);
   assert.ok(LEVELS > 4);
+});
+
+// --- The wrapping world (M4) ---------------------------------------------------
+
+/** A flat torus `size` tiles round, all one mid-range level. */
+function flatTorus(size = 48): TileSource {
+  return { origin: 0, size, wraps: true, levelAtTile: () => L + 1 };
+}
+
+test('in a wrapping world he walks off one edge and arrives at the opposite one', () => {
+  const hero = new Hero(flatTorus(48), 4, 46.5, 10.5);
+  run(hero, 1, ['right'], 0); // 3.2 tiles: from 46.5 to 49.7, which is 1.7 past the seam
+  assert.ok(Math.abs(hero.x - 1.7) < 1e-6, `x was ${hero.x}`);
+  assert.ok(hero.x >= 0 && hero.x < 48);
+  assert.equal(hero.z, 10.5);
+});
+
+test('wrapping reports how far it moved him, once, and only on the frame it happened', () => {
+  const hero = new Hero(flatTorus(48), 4, 47.9, 10.5);
+  let total = 0;
+  let frames = 0;
+  for (let i = 0; i < 60; i++) {
+    hero.update(1 / 60, ['right'], 0);
+    total += hero.wrapShift.x;
+    if (hero.wrapShift.x !== 0) frames++;
+  }
+  assert.equal(total, -48);
+  assert.equal(frames, 1);
+  assert.equal(hero.wrapShift.z, 0);
+});
+
+test('walking a whole world width returns him to where he started', () => {
+  const hero = new Hero(flatTorus(48), 4, 20.5, 20.5);
+  const frames = Math.round((48 / HERO_SPEED) * 60);
+  for (let i = 0; i < frames; i++) hero.update(1 / 60, ['down'], 0); // down the screen at yaw 0 is +z
+  assert.ok(Math.abs(hero.z - 20.5) < 0.05, `z was ${hero.z}`);
+  assert.ok(Math.abs(hero.x - 20.5) < 1e-9);
+});
+
+test('he can be checked across the seam: ground and walls wrap too', () => {
+  // Column 0 is a tall wall; he walks right towards the seam from column 47.
+  const wall: TileSource = { origin: 0, size: 48, wraps: true, levelAtTile: (c) => (((c % 48) + 48) % 48 === 0 ? L + 9 : L + 1) };
+  const hero = new Hero(wall, 4, 46.5, 10.5);
+  run(hero, 2, ['right'], 0);
+  assert.ok(hero.x < 48 && hero.x > 47 - 0.4 - 0.1 && hero.x <= 48 - HERO_HALF_SIZE + 1e-9, `x was ${hero.x}`);
 });

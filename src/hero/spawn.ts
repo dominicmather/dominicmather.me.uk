@@ -4,8 +4,11 @@
 // piece: a little island of walkable ground can be ringed by water or peaks.
 // If he started on one he could never leave. So we find the separate
 // walkable regions (a "flood fill") and start him in the biggest one.
+//
+// In the wrapping world (M4) regions also join round the seam, so the fill
+// wraps its neighbours exactly as the hero's walking does.
 
-import { type HeightMap, isForbiddenLevel, levelAt, tileHeight } from '../world/terrain.ts';
+import { isForbiddenLevel, type TileSource, tileHeight } from '../world/terrain.ts';
 
 /** A starting position in world units (the middle of a tile). */
 export interface Spawn {
@@ -18,22 +21,22 @@ export interface Spawn {
  * region, that is nearest to (nearX, nearZ).
  *
  * Two neighbouring tiles are connected when neither is forbidden and the climb
- * from one to the other is at most `maxStepUp` (falling is always fine, so a
- * climb the other way round counts as the same connection in reverse; we
- * require the connection to work both ways, which is the stricter, safer rule
- * for a spot he must be able to come back from).
+ * between them is at most `maxStepUp` in BOTH directions. (He can fall any
+ * distance, but a drop he cannot climb back out of is a trap, so we only count
+ * connections that work both ways, the safer rule for a place to start.)
  *
  * Returns null if the map has no walkable tile at all.
  */
-export function findSpawn(map: HeightMap, maxStepUp: number, nearX = 0.5, nearZ = 0.5): Spawn | null {
-  const { size } = map;
+export function findSpawn(source: TileSource, maxStepUp: number, nearX = 0.5, nearZ = 0.5): Spawn | null {
+  const { size, origin, wraps } = source;
   const region = new Int32Array(size * size).fill(-1); // which region each tile is in
   const regionSizes: number[] = [];
 
-  const walkable = (column: number, row: number): boolean => !isForbiddenLevel(levelAt(map, column, row));
-  const height = (column: number, row: number): number => tileHeight(levelAt(map, column, row));
+  // Work in 0 .. size - 1 "local" numbers, and convert to tile numbers only to ask.
+  const levelOf = (c: number, r: number): number => source.levelAtTile(origin + c, origin + r);
+  const walkable = (c: number, r: number): boolean => !isForbiddenLevel(levelOf(c, r));
+  const height = (c: number, r: number): number => tileHeight(levelOf(c, r));
 
-  // Flood fill: from an unvisited walkable tile, spread to every connected one.
   for (let row = 0; row < size; row++) {
     for (let column = 0; column < size; column++) {
       if (!walkable(column, row) || region[row * size + column] !== -1) continue;
@@ -47,9 +50,14 @@ export function findSpawn(map: HeightMap, maxStepUp: number, nearX = 0.5, nearZ 
         const c = index % size;
         const r = Math.floor(index / size);
         for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-          const nc = c + dc;
-          const nr = r + dr;
-          if (nc < 0 || nr < 0 || nc >= size || nr >= size) continue;
+          let nc = c + dc;
+          let nr = r + dr;
+          if (wraps) {
+            nc = (nc + size) % size;
+            nr = (nr + size) % size;
+          } else if (nc < 0 || nr < 0 || nc >= size || nr >= size) {
+            continue;
+          }
           if (!walkable(nc, nr) || region[nr * size + nc] !== -1) continue;
           if (Math.abs(height(nc, nr) - height(c, r)) > maxStepUp + 1e-9) continue;
           region[nr * size + nc] = id;
@@ -62,7 +70,9 @@ export function findSpawn(map: HeightMap, maxStepUp: number, nearX = 0.5, nearZ 
   if (regionSizes.length === 0) return null;
 
   let best = 0;
-  for (let id = 1; id < regionSizes.length; id++) if ((regionSizes[id] as number) > (regionSizes[best] as number)) best = id;
+  for (let id = 1; id < regionSizes.length; id++) {
+    if ((regionSizes[id] as number) > (regionSizes[best] as number)) best = id;
+  }
 
   // The tile in that region nearest to the wanted spot.
   let found: Spawn | null = null;
@@ -70,8 +80,8 @@ export function findSpawn(map: HeightMap, maxStepUp: number, nearX = 0.5, nearZ 
   for (let row = 0; row < size; row++) {
     for (let column = 0; column < size; column++) {
       if (region[row * size + column] !== best) continue;
-      const x = column + 0.5 - size / 2;
-      const z = row + 0.5 - size / 2;
+      const x = origin + column + 0.5;
+      const z = origin + row + 0.5;
       const distance = (x - nearX) ** 2 + (z - nearZ) ** 2;
       if (distance < foundDistance) {
         found = { x, z };

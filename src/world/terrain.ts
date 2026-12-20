@@ -100,14 +100,27 @@ export function levelAt(map: HeightMap, x: number, z: number): number {
  * asked about a different part of the world. Tile (x, z) of a chunk at
  * origin (16, 0) is world tile (16 + x, 0 + z), and gets the same height no
  * matter which chunk asks. A test checks exactly that.
+ *
+ * @param wrapTiles  if given, the world is a torus this many tiles round
+ *                   (M4): tile `wrapTiles` is the same as tile 0, in both
+ *                   directions. It should be a multiple of the chunk size.
  */
 export function generateHeightMap(
   seed: number,
   size: number = CHUNK_SIZE,
   originX = 0,
   originZ = 0,
+  wrapTiles = 0,
 ): HeightMap {
   const levels = new Uint8Array(size * size);
+
+  // For a torus, the noise must repeat exactly once round the world. Noise
+  // repeats after a whole number of grid squares, so pick the whole number
+  // closest to "about TILES_PER_BUMP tiles per square" and stretch the tiles
+  // to fit it exactly. (A world 384 tiles round gets 55 squares, which is
+  // 6.98 tiles each: very nearly the 7 of the flat world.)
+  const period = wrapTiles > 0 ? Math.max(1, Math.round(wrapTiles / TILES_PER_BUMP)) : 0;
+  const tilesPerSquare = wrapTiles > 0 ? wrapTiles / period : TILES_PER_BUMP;
 
   for (let z = 0; z < size; z++) {
     for (let x = 0; x < size; x++) {
@@ -117,9 +130,10 @@ export function generateHeightMap(
       // Sample at the middle of the tile (+ 0.5) rather than its corner.
       const noise = fractalNoise2(
         seed,
-        (worldX + 0.5) / TILES_PER_BUMP,
-        (worldZ + 0.5) / TILES_PER_BUMP,
+        (worldX + 0.5) / tilesPerSquare,
+        (worldZ + 0.5) / tilesPerSquare,
         OCTAVES,
+        period,
       );
 
       // Stretch around the middle, clamp into [0, 1), then slice into levels.
@@ -134,25 +148,59 @@ export function generateHeightMap(
 // ---------------------------------------------------------------------------
 // Looking up the ground at a WORLD position.
 //
-// The map is a grid indexed from 0, but the world is centred on the origin:
-// a chunk of 16 tiles runs from -8 to +8 in x and z, and tile (0, 0) is the one
-// whose corner is at (-8, -8). These helpers convert between the two, so the
-// hero (who lives in world coordinates) can ask "how high is the ground here?".
+// The hero lives in world coordinates (units; one tile is one unit). The tile
+// in column c, row r covers x from c to c + 1 and z from r to r + 1, so the
+// tile under a point is just Math.floor of its coordinates.
+//
+// What is BEHIND those tile numbers differs: M3's single chunk was a bounded
+// island centred on the origin, M4's world is a wrapping torus. A TileSource
+// hides the difference, so the hero, the spawn finder and the rest only ever
+// ask "what level is the tile at column c, row r?".
 // ---------------------------------------------------------------------------
 
+/** Anything that can say what level the tile at (column, row) is. */
+export interface TileSource {
+  /**
+   * The level of the tile in this column and row. Any whole numbers are
+   * allowed, even far outside the map: a wrapping world wraps them round, a
+   * bounded one answers with its nearest edge tile.
+   */
+  levelAtTile(column: number, row: number): number;
+  /** The first column and row that really exist (the map covers origin .. origin + size - 1). */
+  readonly origin: number;
+  /** Tiles along each side. */
+  readonly size: number;
+  /** True for a torus (walk off one edge, appear at the opposite); false for a bounded map with walls. */
+  readonly wraps: boolean;
+}
+
 /**
- * Which tile column or row does a world coordinate fall in? The answer is
- * clamped to the map, so asking about a spot just outside the chunk gives the
- * nearest edge tile instead of an error.
+ * View a single HeightMap as a bounded TileSource centred on the world origin,
+ * as M3 did: a chunk of 16 tiles runs from -8 to +8 in x and z. Used by the
+ * tests, which describe small maps by hand.
  */
-export function tileIndexAt(map: HeightMap, worldCoordinate: number): number {
-  const index = Math.floor(worldCoordinate + map.size / 2);
-  return Math.min(Math.max(index, 0), map.size - 1);
+export function centredSource(map: HeightMap): TileSource {
+  const half = map.size / 2;
+  return {
+    origin: -half,
+    size: map.size,
+    wraps: false,
+    levelAtTile(column: number, row: number): number {
+      const x = Math.min(Math.max(column + half, 0), map.size - 1);
+      const z = Math.min(Math.max(row + half, 0), map.size - 1);
+      return levelAt(map, x, z);
+    },
+  };
 }
 
 /** Height (world units) of the top of the tile that contains world point (x, z). */
-export function heightAtWorld(map: HeightMap, x: number, z: number): number {
-  return tileHeight(levelAt(map, tileIndexAt(map, x), tileIndexAt(map, z)));
+export function heightAtWorld(source: TileSource, x: number, z: number): number {
+  return tileHeight(levelAtWorld(source, x, z));
+}
+
+/** The level of the tile that contains world point (x, z). */
+export function levelAtWorld(source: TileSource, x: number, z: number): number {
+  return source.levelAtTile(Math.floor(x), Math.floor(z));
 }
 
 /**
@@ -165,18 +213,13 @@ export function heightAtWorld(map: HeightMap, x: number, z: number): number {
  * Checking the four corners is enough, because a footprint smaller than one
  * tile can touch at most four tiles and every one of them contains a corner.
  */
-export function groundUnder(map: HeightMap, x: number, z: number, halfSize: number): number {
+export function groundUnder(source: TileSource, x: number, z: number, halfSize: number): number {
   return Math.max(
-    heightAtWorld(map, x - halfSize, z - halfSize),
-    heightAtWorld(map, x + halfSize, z - halfSize),
-    heightAtWorld(map, x - halfSize, z + halfSize),
-    heightAtWorld(map, x + halfSize, z + halfSize),
+    heightAtWorld(source, x - halfSize, z - halfSize),
+    heightAtWorld(source, x + halfSize, z - halfSize),
+    heightAtWorld(source, x - halfSize, z + halfSize),
+    heightAtWorld(source, x + halfSize, z + halfSize),
   );
-}
-
-/** The level of the tile that contains world point (x, z). */
-export function levelAtWorld(map: HeightMap, x: number, z: number): number {
-  return levelAt(map, tileIndexAt(map, x), tileIndexAt(map, z));
 }
 
 /**
@@ -184,11 +227,11 @@ export function levelAtWorld(map: HeightMap, x: number, z: number): number {
  * (water or peak)? Like groundUnder, it checks the four corners, which is
  * enough for a footprint smaller than one tile.
  */
-export function footprintTouchesForbidden(map: HeightMap, x: number, z: number, halfSize: number): boolean {
+export function footprintTouchesForbidden(source: TileSource, x: number, z: number, halfSize: number): boolean {
   return (
-    isForbiddenLevel(levelAtWorld(map, x - halfSize, z - halfSize)) ||
-    isForbiddenLevel(levelAtWorld(map, x + halfSize, z - halfSize)) ||
-    isForbiddenLevel(levelAtWorld(map, x - halfSize, z + halfSize)) ||
-    isForbiddenLevel(levelAtWorld(map, x + halfSize, z + halfSize))
+    isForbiddenLevel(levelAtWorld(source, x - halfSize, z - halfSize)) ||
+    isForbiddenLevel(levelAtWorld(source, x + halfSize, z - halfSize)) ||
+    isForbiddenLevel(levelAtWorld(source, x - halfSize, z + halfSize)) ||
+    isForbiddenLevel(levelAtWorld(source, x + halfSize, z + halfSize))
   );
 }
