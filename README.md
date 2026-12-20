@@ -3,11 +3,12 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M3, "The hero walks". A small pink tetrahedron walks over a chunk
-of blocky hills and valleys built from a seed (the same seed always makes the
-same land), with twinkling water and snow, seen through an isometric camera whose view you turn in smooth 90
-degree steps. M0 ("Hello cube") proved the build and deploy chain, M1 added
-the camera and M2 the terrain.
+**Status:** M4, "The wrapping world". A small pink tetrahedron walks round a
+big world of blocky hills, valleys, water and snowy peaks built from a seed
+(the same seed always makes the same land). Walk off one edge and you arrive at
+the opposite one, like Pac-Man. The camera follows him and you turn the view in
+smooth 90 degree steps. M0 ("Hello cube") proved the build and deploy chain, M1
+added the camera, M2 the terrain and M3 the hero.
 
 ## Controls
 
@@ -23,7 +24,8 @@ Water (the lowest level) and snow-capped peaks (the highest) are off limits, the
 levels next to them (mud, deep snow) halve your speed, and both special levels
 sparkle.
 
-URL options: `?seed=volcano` (any text picks a different world), `?angles=8`
+URL options: `?seed=volcano` (any text picks a different world), `?world=5`
+(chunks round the world, 5 to 64, default 16), `?angles=8`
 (also `16`, or `0` for free turning), `?debug`
 (exposes `window.iso` in the console for experiments).
 
@@ -78,7 +80,7 @@ src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning
 src/input/                  Keyboard and touch -> walking directions and A, B, Select, Start
 src/hero/                   The hero: movement, ground following, and his mesh
-src/world/                  Terrain data, how it is drawn, the stage, and sparkles
+src/world/                  Terrain data, the wrapping world, chunk loading, drawing, sparkles
 src/style.css               Page styles
 vite.config.ts              Build tool settings
 tsconfig.json               TypeScript settings
@@ -104,6 +106,8 @@ words, with experiments to try.
   movement, facing, step-up and sliding, the tetrahedron's geometry, touch pad.
 - [`docs/03b-special-terrain.md`](docs/03b-special-terrain.md): water and
   peaks you cannot enter, mud and deep snow, and the sparkle shader.
+- [`docs/04-wrapping-world.md`](docs/04-wrapping-world.md): torus noise, the
+  wrapping world, chunk loading, camera follow.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
   comparisons to things you may know from backend and CDK work.
 
@@ -115,7 +119,7 @@ words, with experiments to try.
 | M1 | Isometric stage            | Orthographic camera, grid floor, snapped turns (done) |
 | M2 | Seeded terrain             | One chunk of procedural terrain (done)            |
 | M3 | Tetrahedron walks          | Hero, input layer, collision (done)               |
-| M4 | Wrapping world             | Many chunks that wrap round                       |
+| M4 | Wrapping world             | Many chunks that wrap round (done)                |
 | M5 | Grid night / toy-box day   | Light and dark themes                             |
 | M6 | Collect and inflate        | Platonic-solid collectibles, bits, saving         |
 | M7 | Direction levels           | 4, 8, 16 and free movement                        |

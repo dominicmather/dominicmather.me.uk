@@ -9,9 +9,9 @@ import { approach } from '../math/smoothing.ts';
 import {
   footprintTouchesForbidden,
   groundUnder,
-  type HeightMap,
   levelAtWorld,
   speedFactorForLevel,
+  type TileSource,
 } from '../world/terrain.ts';
 import { findSpawn } from './spawn.ts';
 import { type Direction, resolveHeading, screenHeadingToWorld } from './direction.ts';
@@ -56,7 +56,11 @@ const BOB_BLEND_RATE = 12;
 const HOP_RATE = 7;
 
 export class Hero {
-  /** Position on the ground, in world units. The chunk runs -8 to +8. */
+  /**
+   * Position on the ground, in world units. In the wrapping world these are
+   * always inside the world (0 up to its size); walking off one edge puts him
+   * back at the other (see `wrapShift`).
+   */
   x: number;
   z: number;
 
@@ -80,25 +84,29 @@ export class Hero {
   /** Advances while walking; the mesh turns it into a hopping motion. */
   walkPhase = 0;
 
-  private readonly map: HeightMap;
+  /**
+   * How far the last update() moved him because he wrapped round the world
+   * (a whole world's width, or 0). The camera and chunks use it to follow
+   * him across the seam without a visible jump.
+   */
+  readonly wrapShift = { x: 0, z: 0 };
+
+  private readonly map: TileSource;
   private readonly angles: number;
-  private readonly limit: number;
 
   /**
-   * @param map     the terrain he walks on
+   * @param map     the terrain he walks on (a wrapping World, or a bounded map)
    * @param angles  how many headings he can walk in: 4, 8, 16 or 0 for free
    * @param startX  where he starts, in world units. Leave out startX and
    *                startZ to start on the walkable tile nearest the middle,
    *                in the biggest connected area (see spawn.ts)
    */
-  constructor(map: HeightMap, angles: number, startX?: number, startZ?: number) {
+  constructor(map: TileSource, angles: number, startX?: number, startZ?: number) {
     this.map = map;
     this.angles = angles;
-    // He may not go closer to the edge than his own half-width.
-    this.limit = map.size / 2 - HERO_HALF_SIZE;
-    const spawn = startX === undefined || startZ === undefined ? findSpawn(map, MAX_STEP_UP) : null;
-    this.x = startX ?? spawn?.x ?? 0.5;
-    this.z = startZ ?? spawn?.z ?? 0.5;
+    const spawn = startX === undefined || startZ === undefined ? findSpawn(map, MAX_STEP_UP, map.origin + map.size / 2 + 0.5, map.origin + map.size / 2 + 0.5) : null;
+    this.x = startX ?? spawn?.x ?? map.origin + map.size / 2 + 0.5;
+    this.z = startZ ?? spawn?.z ?? map.origin + map.size / 2 + 0.5;
     this.ground = groundUnder(map, this.x, this.z, HERO_HALF_SIZE);
     this.y = this.ground;
   }
@@ -113,6 +121,8 @@ export class Hero {
    */
   update(dt: number, held: readonly Direction[], cameraYawDegrees: number): void {
     const heading = resolveHeading(held, this.angles);
+    this.wrapShift.x = 0;
+    this.wrapShift.z = 0;
 
     if (heading !== null) {
       this.facing = approachAngle(this.facing, heading, TURN_RATE, dt);
@@ -154,10 +164,19 @@ export class Hero {
 
   /** Move by (dx, dz) if that is allowed. Returns whether it happened. */
   private tryStep(dx: number, dz: number): boolean {
-    // Keep him inside the chunk. (M4 removes this edge by wrapping the world.)
-    const nextX = Math.min(Math.max(this.x + dx, -this.limit), this.limit);
-    const nextZ = Math.min(Math.max(this.z + dz, -this.limit), this.limit);
-    if (nextX === this.x && nextZ === this.z) return false;
+    let nextX = this.x + dx;
+    let nextZ = this.z + dz;
+    const { origin, size } = this.map;
+    if (!this.map.wraps) {
+      // A bounded map has walls: he may not go closer to the edge than his
+      // own half-width.
+      nextX = Math.min(Math.max(nextX, origin + HERO_HALF_SIZE), origin + size - HERO_HALF_SIZE);
+      nextZ = Math.min(Math.max(nextZ, origin + HERO_HALF_SIZE), origin + size - HERO_HALF_SIZE);
+      if (nextX === this.x && nextZ === this.z) return false;
+    }
+    // (In a wrapping world there is no edge. The terrain lookups below wrap
+    // their coordinates themselves, so he can be checked even half a step
+    // beyond the seam; the wrap of his own position happens after the move.)
 
     // Water and snow-capped peaks are off limits: he may not overlap one.
     if (footprintTouchesForbidden(this.map, nextX, nextZ, HERO_HALF_SIZE)) return false;
@@ -169,6 +188,25 @@ export class Hero {
 
     this.x = nextX;
     this.z = nextZ;
+    if (this.map.wraps) this.wrapPosition();
     return true;
+  }
+
+  /**
+   * In the wrapping world: if he has walked off one edge, put him back in at
+   * the other, and note how far that moved him in `wrapShift`.
+   */
+  private wrapPosition(): void {
+    const { origin, size } = this.map;
+    const shiftX = -Math.floor((this.x - origin) / size) * size;
+    const shiftZ = -Math.floor((this.z - origin) / size) * size;
+    if (shiftX !== 0) {
+      this.x += shiftX;
+      this.wrapShift.x += shiftX;
+    }
+    if (shiftZ !== 0) {
+      this.z += shiftZ;
+      this.wrapShift.z += shiftZ;
+    }
   }
 }

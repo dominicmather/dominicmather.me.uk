@@ -25,6 +25,7 @@
 import { MathUtils, OrthographicCamera, Vector3 } from 'three';
 
 import { approachAngle, quantiseHeading, stepSizeDegrees } from '../math/angles.ts';
+import { approach } from '../math/smoothing.ts';
 
 /** Pitch above the horizon for a true isometric look. About 35.264 degrees. */
 export const ISO_PITCH_DEGREES = MathUtils.radToDeg(Math.atan(1 / Math.SQRT2));
@@ -39,6 +40,10 @@ export const BASE_YAW_DEGREES = 45;
 
 /** How eagerly the camera glides to its target yaw (see approachAngle). */
 const TURN_RATE = 9;
+
+/** How eagerly the camera follows the hero across the ground, and up and down hills. */
+const FOLLOW_RATE = 7;
+const FOLLOW_HEIGHT_RATE = 1.5;
 
 /** In "free" mode (0 angles) each button press turns by this many degrees. */
 const FREE_TURN_STEP_DEGREES = 15;
@@ -81,6 +86,39 @@ export class IsoCameraRig {
     // The frustum numbers here are placeholders; resize() sets the real ones.
     // near/far are the nearest and furthest distances that get drawn.
     this.camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, CAMERA_DISTANCE * 3);
+    this.placeCamera();
+  }
+
+  /**
+   * Ease the camera's focus towards a target, so the view follows the hero.
+   *
+   * Easing (the same `1 - exp(-rate * dt)` shape as the turning) makes the
+   * camera glide after him rather than being bolted on: starts and stops look
+   * smooth, and a hop up a step does not jerk the whole picture. Height
+   * follows far more lazily than the ground position, so climbing a hill does
+   * not bob the screen.
+   */
+  follow(dt: number, x: number, y: number, z: number): void {
+    this.focus.x = approach(this.focus.x, x, FOLLOW_RATE, dt);
+    this.focus.z = approach(this.focus.z, z, FOLLOW_RATE, dt);
+    this.focus.y = approach(this.focus.y, y, FOLLOW_HEIGHT_RATE, dt);
+    this.placeCamera();
+  }
+
+  /** Jump the focus straight to a point (used once, at start-up). */
+  snapFocus(x: number, y: number, z: number): void {
+    this.focus.set(x, y, z);
+    this.placeCamera();
+  }
+
+  /**
+   * Move the focus by a fixed amount. When the hero wraps round the world his
+   * coordinates jump by a whole world's width, and everything that remembers a
+   * position must jump by the same amount so that nothing visibly moves.
+   */
+  shiftFocus(dx: number, dz: number): void {
+    this.focus.x += dx;
+    this.focus.z += dz;
     this.placeCamera();
   }
 
