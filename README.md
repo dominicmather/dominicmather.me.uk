@@ -77,7 +77,6 @@ minified and published the files as they were.
 ```
 index.html                  The page: one empty <div> and one <script>
 src/main.ts                 Wires the pieces together
-src/theme.ts                Colour themes
 src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning
 src/input/                  Keyboard and touch -> walking directions and A, B, Select, Start
