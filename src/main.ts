@@ -1,5 +1,5 @@
 /**
- * M4: "The wrapping world".
+ * M6: "Collect and inflate" (on top of M4's wrapping world and M5's themes).
  *
  * M3 put a hero on one chunk of terrain. M4 makes the world much bigger and
  * round: walk off one edge and you arrive at the opposite one, like Pac-Man.
@@ -17,6 +17,10 @@
  *   E (on-screen A button)  : swing the view round to the right
  *   Q (on-screen B button)  : swing the view round to the left
  *   Shift (half-moon button): switch between Grid night and Toy-box day
+ *
+ * M6 adds spinning Platonic-solid collectibles (worth their face count in
+ * bits), a bit counter, chunks that inflate out of the grid round what you
+ * collect and deflate when far away, and saving in the browser.
  *
  * This file is the "composition root": it creates the pieces and connects
  * them. The real logic lives in the other files:
@@ -36,6 +40,7 @@
  *   ?world=8       chunks along each side of the world (5 to 64, default 16);
  *                  a small world is quick to walk all the way round
  *   ?theme=day   start in "day" (or "night"), instead of the remembered choice
+ *   ?reset         forget the saved game for this world and start again
  *   ?fps           show a frames-per-second readout in the corner
  *   ?debug         expose `window.iso` in the browser console for experiments
  */
@@ -44,17 +49,24 @@ import './style.css';
 
 import { Vector3, WebGLRenderer } from 'three';
 
-import { Hero } from './hero/hero.ts';
+import { Hero, HERO_HALF_SIZE, MAX_STEP_UP } from './hero/hero.ts';
 import { buildHeroMesh } from './hero/heroMesh.ts';
+import { addHud } from './hud.ts';
+import { findSpawn, labelRegions } from './hero/spawn.ts';
 import { Input } from './input/input.ts';
 import { addTouchButtons } from './input/touchButtons.ts';
 import { IsoCameraRig } from './iso/cameraRig.ts';
 import { hashSeed } from './math/seed.ts';
+import { Progress } from './progress.ts';
+import { clearGame, loadGame, saveGame } from './save.ts';
 import { nextTheme, type Theme } from './theme.ts';
 import { browserStore, chooseInitialTheme, rememberTheme } from './themeStore.ts';
 import { ChunkManager } from './world/chunkManager.ts';
+import { CollectibleField } from './world/collectibles.ts';
+import { chunksAround, Inflation } from './world/inflation.ts';
 import { buildStage } from './world/stage.ts';
-import { DEFAULT_WORLD_CHUNKS, MIN_WORLD_CHUNKS, World } from './world/world.ts';
+import { footprintTouchesForbidden, tileHeight } from './world/terrain.ts';
+import { DEFAULT_WORLD_CHUNKS, MIN_WORLD_CHUNKS, wrapIndex, World } from './world/world.ts';
 
 // --- Settings from the URL -------------------------------------------------
 // `?angles=8` is read from the address bar. URLSearchParams parses the part
@@ -134,13 +146,46 @@ document.documentElement.dataset.theme = theme.id; // the on-screen buttons' CSS
 
 const { scene, floor, setTheme: setStageTheme } = buildStage(theme);
 
+// --- Saved game, collectibles and inflation (M6) ---------------------------
+const shape = { seed, size: world.size, chunksPerSide: world.chunksPerSide };
+if (params.has('reset')) clearGame(store, shape);
+const saved = loadGame(store, shape);
+
+// Collectibles appear only in the biggest walkable region of the FULL world, so
+// every one can be reached on foot. (Computed once: a flood fill of the map.)
+const regions = labelRegions(world, MAX_STEP_UP);
+const field = new CollectibleField(world, regions ?? { region: new Int32Array(world.size * world.size).fill(-1), best: 0 });
+const progress = new Progress();
+if (saved) progress.restore(saved.bits, saved.collected);
+
+// Where he starts: where he was last time, or else the walkable tile nearest the middle.
+const middle = world.size / 2 + 0.5;
+const spawn = findSpawn(world, MAX_STEP_UP, middle, middle) ?? { x: middle, z: middle };
+let startX = saved?.hero.x ?? spawn.x;
+let startZ = saved?.hero.z ?? spawn.z;
+
+// Only a few chunks start solid: the saved ones, or the 3 x 3 round the start.
+const inflation = new Inflation(
+  world,
+  saved && saved.inflated.length > 0
+    ? saved.inflated
+    : chunksAround(world, Math.floor(startX / world.chunkSize), Math.floor(startZ / world.chunkSize)),
+);
+// A save is only trusted if he is not standing somewhere forbidden now.
+if (footprintTouchesForbidden(inflation, startX, startZ, HERO_HALF_SIZE)) {
+  startX = spawn.x;
+  startZ = spawn.z;
+}
+
 // The 3D meshes are built only for the chunks near the hero (chunkManager.ts).
-const chunks = new ChunkManager(world, theme, renderer.getPixelRatio());
+const chunks = new ChunkManager(world, theme, renderer.getPixelRatio(), {
+  inflation,
+  collectibles: { field, progress },
+});
 scene.add(chunks.root);
 
 // The hero: `hero` holds his state (position, facing), `heroView` draws it.
-// With no start given he starts near the middle of the world, on walkable land.
-const hero = new Hero(world, angles);
+const hero = new Hero(inflation, angles, startX, startZ);
 const heroView = buildHeroMesh(theme);
 scene.add(heroView.root);
 
@@ -172,6 +217,28 @@ input.on('B', () => rig.turnClockwise());
 
 addTouchButtons(container, input);
 
+const hud = addHud(document.body);
+hud.setBits(progress.bits, false);
+progress.onCollect((bits) => hud.setBits(bits, true));
+
+/** Write the game to localStorage. */
+function save(): void {
+  saveGame(store, shape, {
+    version: 1,
+    bits: progress.bits,
+    collected: progress.collectedIds(),
+    inflated: inflation.inflatedChunks(),
+    hero: { x: hero.x, z: hero.z },
+  });
+}
+// Save when the page is hidden or closed (the reliable moment on phones), and
+// every few seconds while playing in case the tab is simply killed.
+window.addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') save();
+});
+let secondsSinceSave = 0;
+
 // --- Resize ----------------------------------------------------------------
 window.addEventListener('resize', () => {
   renderer.setPixelRatio(pixelRatioFor(window.innerWidth, window.innerHeight));
@@ -192,6 +259,35 @@ let elapsedSeconds = 0;
  * Advance the game by `dt` seconds. The ORDER matters: the camera moves first,
  * because the hero's idea of "up the screen" depends on where it is.
  */
+/** Radius (world units) within which he picks up a shape. */
+const PICKUP_RADIUS = 0.8;
+
+/** Has he touched a collectible? Looks at the tiles round him. */
+function collectNearby(): void {
+  const size = world.size;
+  const column = Math.floor(hero.x);
+  const row = Math.floor(hero.z);
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      const item = field.at(column + dc, row + dr);
+      if (!item || progress.isCollected(item.id)) continue;
+      const chunkX = Math.floor(item.column / world.chunkSize);
+      const chunkZ = Math.floor(item.row / world.chunkSize);
+      if (!inflation.isSolid(chunkX, chunkZ)) continue; // it is not there until its chunk is
+      // Shortest distance across the seam: item tile centre minus hero, wrapped to +-size/2.
+      const dx = wrapIndex(item.column + 0.5 - hero.x + size / 2, size) - size / 2;
+      const dz = wrapIndex(item.row + 0.5 - hero.z + size / 2, size) - size / 2;
+      if (dx * dx + dz * dz > PICKUP_RADIUS * PICKUP_RADIUS) continue;
+      // Not through a cliff: he must be about as high as the tile top.
+      if (Math.abs(tileHeight(world.levelAtTile(item.column, item.row)) - hero.y) > 0.8) continue;
+      if (progress.collect(item, elapsedSeconds)) {
+        inflation.inflateAround(chunkX, chunkZ);
+        save();
+      }
+    }
+  }
+}
+
 function update(dt: number): void {
   elapsedSeconds += dt;
   rig.update(dt);
@@ -203,6 +299,14 @@ function update(dt: number): void {
   if (hero.wrapShift.x !== 0 || hero.wrapShift.z !== 0) {
     rig.shiftFocus(hero.wrapShift.x, hero.wrapShift.z);
     chunks.shift(hero.wrapShift.x, hero.wrapShift.z);
+  }
+
+  collectNearby();
+  inflation.update(dt, hero.x, hero.z);
+  secondsSinceSave += dt;
+  if (secondsSinceSave > 5) {
+    secondsSinceSave = 0;
+    save();
   }
 
   rig.follow(dt, hero.x, hero.y, hero.z);
@@ -218,7 +322,7 @@ let showFps: ((dt: number) => void) | null = null;
 if (params.has('fps')) {
   const readout = document.createElement('div');
   readout.style.cssText =
-    'position:fixed;top:8px;left:8px;padding:2px 6px;font:12px monospace;color:#7fffd4;background:#000a;z-index:9;pointer-events:none';
+    'position:fixed;top:64px;left:14px;padding:2px 6px;font:12px monospace;color:#7fffd4;background:#000a;z-index:9;pointer-events:none';
   document.body.appendChild(readout);
   let frames = 0;
   let seconds = 0;
@@ -256,6 +360,10 @@ if (params.has('debug')) {
     seedText,
     world,
     chunks,
+    inflation,
+    progress,
+    field,
+    save,
     scene,
     switchTheme,
     get theme() {

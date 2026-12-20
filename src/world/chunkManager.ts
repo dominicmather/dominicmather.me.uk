@@ -18,8 +18,13 @@
 
 import { Group, type Mesh, type Object3D } from 'three';
 
+import type { Progress } from '../progress.ts';
 import type { Theme } from '../theme.ts';
+import { buildCollectibleLayer, type CollectibleLayer } from './collectibleMesh.ts';
+import type { CollectibleField } from './collectibles.ts';
+import type { Inflation } from './inflation.ts';
 import { buildSparkles, rippleDirectionForSeed, type Sparkles } from './sparkles.ts';
+import { tileHeight } from './terrain.ts';
 import { buildTerrainMesh } from './terrainMesh.ts';
 import type { World } from './world.ts';
 
@@ -51,9 +56,23 @@ export function chunkWindow(cx: number, cz: number, radius: number = LOAD_RADIUS
   return out;
 }
 
+/**
+ * The optional extras (M6). Leave them out and every chunk is fully risen with
+ * no collectibles, which is what the earlier milestones (and many tests) want.
+ */
+export interface ChunkExtras {
+  /** Which chunks are risen, and how far. */
+  readonly inflation?: Inflation;
+  /** Where the collectibles are, and who has taken them. */
+  readonly collectibles?: { readonly field: CollectibleField; readonly progress: Progress };
+}
+
 interface LoadedChunk {
   readonly group: Group;
+  /** The terrain and sparkles: squashed flat (scale.y) while the chunk is not fully risen. */
+  readonly terrain: Group;
   readonly sparkles: Sparkles;
+  readonly layer: CollectibleLayer | null;
 }
 
 export class ChunkManager {
@@ -66,7 +85,10 @@ export class ChunkManager {
   private readonly loaded = new Map<string, LoadedChunk>();
   private lastTime = 0;
 
-  constructor(world: World, theme: Theme, pixelRatio: number) {
+  private readonly extras: ChunkExtras;
+
+  constructor(world: World, theme: Theme, pixelRatio: number, extras: ChunkExtras = {}) {
+    this.extras = extras;
     this.world = world;
     this.theme = theme;
     this.pixelRatio = pixelRatio;
@@ -102,9 +124,33 @@ export class ChunkManager {
     }
     for (const { cx, cz } of wanted) {
       const key = chunkKey(cx, cz);
-      if (!this.loaded.has(key)) this.loaded.set(key, this.build(cx, cz));
+      const amount = this.amountOf(cx, cz);
+      const chunk = this.loaded.get(key);
+      if (amount <= 0) {
+        // Flat floor: nothing to draw. If it just finished sinking, drop its meshes.
+        if (chunk) {
+          this.root.remove(chunk.group);
+          disposeTree(chunk.group);
+          this.loaded.delete(key);
+        }
+        continue;
+      }
+      if (!chunk) this.loaded.set(key, this.build(cx, cz));
     }
-    for (const chunk of this.loaded.values()) chunk.sparkles.update(seconds);
+    for (const [key, chunk] of this.loaded) {
+      const [cx, cz] = key.split(',').map(Number) as [number, number];
+      const amount = this.amountOf(cx, cz);
+      // Rising out of the floor: squash the terrain in height, and keep a
+      // sliver above zero (a scale of exactly 0 breaks the lighting maths).
+      chunk.terrain.scale.y = Math.max(amount, 0.001);
+      chunk.sparkles.update(seconds);
+      chunk.layer?.update(seconds, amount);
+    }
+  }
+
+  /** How risen chunk (cx, cz) is: 1 when there is no inflation (everything solid). */
+  private amountOf(cx: number, cz: number): number {
+    return this.extras.inflation ? this.extras.inflation.amountAt(cx, cz) : 1;
   }
 
   /**
@@ -147,18 +193,42 @@ export class ChunkManager {
     const size = this.world.chunkSize;
     const map = this.world.chunkMap(cx, cz); // the data, wrapped round the world
     const group = new Group();
-    group.add(buildTerrainMesh(map, this.theme));
+    const terrain = new Group();
+    group.add(terrain);
+    terrain.add(buildTerrainMesh(map, this.theme));
     const sparkles = buildSparkles(map, this.theme, {
       pixelRatio: this.pixelRatio,
       rippleDirection: rippleDirectionForSeed(this.world.seed), // one direction for the whole world
     });
     sparkles.update(this.lastTime);
-    group.add(sparkles.root);
+    terrain.add(sparkles.root);
+
+    // Collectibles ride in their own group so they are not squashed with the terrain.
+    let layer: CollectibleLayer | null = null;
+    const extra = this.extras.collectibles;
+    if (extra) {
+      const items = extra.field.inChunk(cx, cz);
+      if (items.length > 0) {
+        const worldSize = this.world.size;
+        layer = buildCollectibleLayer(
+          items,
+          (item) => ({
+            column: (((item.column - cx * size) % worldSize) + worldSize) % worldSize,
+            row: (((item.row - cz * size) % worldSize) + worldSize) % worldSize,
+          }),
+          (column, row) => tileHeight(map.levels[row * size + column] ?? 0),
+          size,
+          this.theme,
+          extra.progress,
+        );
+        group.add(layer.root);
+      }
+    }
     // The mesh is built centred on its own origin, so move it to the middle of
     // where this chunk sits in space (not wrapped).
     group.position.set(cx * size + size / 2, 0, cz * size + size / 2);
     this.root.add(group);
-    return { group, sparkles };
+    return { group, terrain, sparkles, layer };
   }
 }
 
