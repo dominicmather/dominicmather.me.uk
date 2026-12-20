@@ -12,6 +12,8 @@ is one. New terms get added as each milestone introduces them.
 **Bundler.** A tool that combines many source files into a few optimised ones
 for the browser. Vite is our bundler.
 
+**Chunk.** A square block of terrain (24 x 24 tiles). The world is a grid of chunks, and only those near the hero are drawn.
+
 **Canvas.** An HTML element (`<canvas>`) that code can draw pixels onto. Three.js
 draws the 3D scene onto one.
 
@@ -62,6 +64,8 @@ manager. We use them only as build tools. The finished game needs neither.
 
 **Perspective camera.** A camera that works like an eye: far things look smaller. Three.js class `PerspectiveCamera`.
 
+**Periodic noise.** Noise that repeats exactly after a set distance, so its two ends join without a seam. It is what lets the world wrap.
+
 **Pitch.** The angle the camera looks down from, above the horizon.
 
 **Point (graphics).** A single position the GPU draws as a small square facing the screen. Cheap, so thousands are fine. Used for sparkles.
@@ -95,6 +99,8 @@ Pages hosts these for free.
 **Step-up.** The most a walker may climb in one move. Higher than that and the block is a wall; lower and he simply walks up it.
 
 **Tetrahedron.** The simplest solid: four triangular faces, four corners. The hero's first body.
+
+**Torus.** The shape of a doughnut. A flat map whose opposite edges are joined is a torus: walk off one side, appear on the other.
 
 **Unit test.** A small automatic check of one piece of code. Run all of ours with `npm test`.
 

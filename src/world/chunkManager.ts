@@ -1,0 +1,163 @@
+// Chunk loading: keep the 3D meshes of just the chunks near the hero.
+//
+// The whole world's heights are in memory (world.ts), but drawing every tile
+// of a 384 x 384 world would be 147,000 blocks. Only a small window round the
+// hero can ever be on screen, so we keep a 5 x 5 square of chunks built and
+// throw the rest away. As he crosses into a new chunk, the far row of the
+// window is deleted and a new row at the leading edge is built.
+//
+// THE KEY IDEA: UNWRAPPED CHUNK NUMBERS
+// -------------------------------------
+// The hero's x and z are always inside the world, but chunks round him are not
+// always: standing near the left edge, the chunk to his left is the LAST
+// chunk of the world. We name loaded chunks by where they sit in space
+// relative to the hero (so chunk -1 really is just left of chunk 0), and ask
+// the world for the DATA with the number wrapped round. Two copies of the same
+// data are never visible at once, because the window (5) is smaller than the
+// world (at least 5, in practice 16).
+
+import { Group, type Mesh, type Object3D } from 'three';
+
+import type { Theme } from '../theme.ts';
+import { buildSparkles, type Sparkles } from './sparkles.ts';
+import { buildTerrainMesh } from './terrainMesh.ts';
+import type { World } from './world.ts';
+
+/**
+ * How many chunks are kept on each side of the hero's own chunk. 2 gives a
+ * 5 x 5 window. The screen shows about 26 to 50 world units across, and a
+ * chunk is 24, so 2 chunks (at least 48 units from him in every direction)
+ * always cover the screen with room to spare.
+ */
+export const LOAD_RADIUS = 2;
+
+/** A chunk's position in the window, as whole chunk numbers (not wrapped). */
+export interface ChunkCoord {
+  readonly cx: number;
+  readonly cz: number;
+}
+
+/** The text key for a chunk, used to look it up. */
+export function chunkKey(cx: number, cz: number): string {
+  return `${cx},${cz}`;
+}
+
+/** Every chunk in the square window centred on chunk (cx, cz). */
+export function chunkWindow(cx: number, cz: number, radius: number = LOAD_RADIUS): ChunkCoord[] {
+  const out: ChunkCoord[] = [];
+  for (let dz = -radius; dz <= radius; dz++) {
+    for (let dx = -radius; dx <= radius; dx++) out.push({ cx: cx + dx, cz: cz + dz });
+  }
+  return out;
+}
+
+interface LoadedChunk {
+  readonly group: Group;
+  readonly sparkles: Sparkles;
+}
+
+export class ChunkManager {
+  /** Everything loaded lives under this group; add it to the scene once. */
+  readonly root = new Group();
+
+  private readonly world: World;
+  private readonly theme: Theme;
+  private readonly pixelRatio: number;
+  private readonly loaded = new Map<string, LoadedChunk>();
+  private lastTime = 0;
+
+  constructor(world: World, theme: Theme, pixelRatio: number) {
+    this.world = world;
+    this.theme = theme;
+    this.pixelRatio = pixelRatio;
+  }
+
+  /** How many chunks are built right now (for tests and the debug console). */
+  get loadedCount(): number {
+    return this.loaded.size;
+  }
+
+  /** Is the chunk with this unwrapped number built? */
+  isLoaded(cx: number, cz: number): boolean {
+    return this.loaded.has(chunkKey(cx, cz));
+  }
+
+  /**
+   * Make the loaded set match the hero's position: build the chunks that
+   * entered the window, delete those that left, and advance the sparkles'
+   * twinkle clock. Cheap to call every frame: when he has not crossed a chunk
+   * boundary there is nothing to build or delete.
+   */
+  update(heroX: number, heroZ: number, seconds: number): void {
+    this.lastTime = seconds;
+    const size = this.world.chunkSize;
+    const wanted = chunkWindow(Math.floor(heroX / size), Math.floor(heroZ / size));
+    const wantedKeys = new Set(wanted.map((c) => chunkKey(c.cx, c.cz)));
+
+    for (const [key, chunk] of this.loaded) {
+      if (wantedKeys.has(key)) continue;
+      this.root.remove(chunk.group);
+      disposeTree(chunk.group);
+      this.loaded.delete(key);
+    }
+    for (const { cx, cz } of wanted) {
+      const key = chunkKey(cx, cz);
+      if (!this.loaded.has(key)) this.loaded.set(key, this.build(cx, cz));
+    }
+    for (const chunk of this.loaded.values()) chunk.sparkles.update(seconds);
+  }
+
+  /**
+   * The hero wrapped round the world, so his coordinates (and the window's)
+   * moved by whole chunks. Slide every loaded chunk by the same amount and
+   * re-number it, so nothing is rebuilt and nothing visibly moves.
+   *
+   * @param dx  tiles moved in x (a multiple of the chunk size, usually plus or minus the world size)
+   * @param dz  tiles moved in z
+   */
+  shift(dx: number, dz: number): void {
+    const size = this.world.chunkSize;
+    const moved = new Map<string, LoadedChunk>();
+    for (const [key, chunk] of this.loaded) {
+      const [cx, cz] = key.split(',').map(Number) as [number, number];
+      chunk.group.position.x += dx;
+      chunk.group.position.z += dz;
+      moved.set(chunkKey(cx + dx / size, cz + dz / size), chunk);
+    }
+    this.loaded.clear();
+    for (const [key, chunk] of moved) this.loaded.set(key, chunk);
+  }
+
+  private build(cx: number, cz: number): LoadedChunk {
+    const size = this.world.chunkSize;
+    const map = this.world.chunkMap(cx, cz); // the data, wrapped round the world
+    const group = new Group();
+    group.add(buildTerrainMesh(map, this.theme));
+    const sparkles = buildSparkles(map, this.theme, this.pixelRatio);
+    sparkles.update(this.lastTime);
+    group.add(sparkles.root);
+    // The mesh is built centred on its own origin, so move it to the middle of
+    // where this chunk sits in space (not wrapped).
+    group.position.set(cx * size + size / 2, 0, cz * size + size / 2);
+    this.root.add(group);
+    return { group, sparkles };
+  }
+}
+
+/**
+ * Free the graphics memory behind everything under `object`. Three.js does
+ * not do this when an object is merely removed from the scene: geometries and
+ * materials live on the graphics card until told to go. Forgetting is a
+ * classic slow leak that only shows after minutes of play.
+ */
+function disposeTree(object: Object3D): void {
+  object.traverse((child) => {
+    const mesh = child as Mesh;
+    mesh.geometry?.dispose();
+    const material = mesh.material;
+    if (Array.isArray(material)) for (const m of material) m.dispose();
+    else material?.dispose();
+    // An InstancedMesh also owns its per-instance buffers.
+    (child as { dispose?: () => void }).dispose?.();
+  });
+}

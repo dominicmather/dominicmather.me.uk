@@ -1,9 +1,13 @@
 /**
- * M3: "The tetrahedron walks".
+ * M4: "The wrapping world".
  *
- * M2 built terrain from a seed. M3 puts a hero on it: a tetrahedron who walks
- * about the land, climbs small steps, is stopped by tall cliffs, and always
- * faces the way he is going.
+ * M3 put a hero on one chunk of terrain. M4 makes the world much bigger and
+ * round: walk off one edge and you arrive at the opposite one, like Pac-Man.
+ * The camera follows him, and only the chunks near him are drawn.
+ *
+ * The hero (from M3) is a tetrahedron who walks about the land, climbs small
+ * steps, is stopped by tall cliffs, cannot enter water or climb the highest
+ * peaks, and always faces the way he is going.
  *
  * Walking is SCREEN-RELATIVE: W always walks up the screen (away from the
  * camera) and S towards it, whichever way the view is turned. When the view
@@ -21,12 +25,15 @@
  *   iso/cameraRig.ts    the isometric camera and its snapped turning
  *   input/*.ts          keyboard and touch -> walking directions and A / B / Select / Start
  *   hero/*.ts           the hero's rules (hero.ts), directions, and his mesh
- *   world/*.ts          the terrain data, how it is drawn, the stage, sparkles
+ *   world/*.ts          the terrain data, the wrapping world, chunk loading,
+ *                       how it is drawn, the stage, sparkles
  *
  * URL options (handy while learning):
  *   ?seed=volcano  build the world from a different seed (any text)
  *   ?angles=8      allow 8 directions instead of 4 (also 16, or 0 for free);
  *                  the hero and the camera share this setting
+ *   ?world=8       chunks along each side of the world (5 to 64, default 16);
+ *                  a small world is quick to walk all the way round
  *   ?debug         expose `window.iso` in the browser console for experiments
  */
 
@@ -41,9 +48,9 @@ import { addTouchButtons } from './input/touchButtons.ts';
 import { IsoCameraRig } from './iso/cameraRig.ts';
 import { hashSeed } from './math/seed.ts';
 import { activeTheme } from './theme.ts';
-import { buildSparkles } from './world/sparkles.ts';
+import { ChunkManager } from './world/chunkManager.ts';
 import { buildStage } from './world/stage.ts';
-import { generateHeightMap } from './world/terrain.ts';
+import { DEFAULT_WORLD_CHUNKS, MIN_WORLD_CHUNKS, World } from './world/world.ts';
 
 // --- Settings from the URL -------------------------------------------------
 // `?angles=8` is read from the address bar. URLSearchParams parses the part
@@ -60,10 +67,17 @@ const seedText = params.get('seed') || DEFAULT_SEED;
 const seed = hashSeed(seedText);
 console.info(`World seed: "${seedText}" (number ${seed})`);
 
-// The side length of the square (in world units) that must always be visible.
-// A chunk is 16 units wide, so its diagonal seen from above is about 23 units,
-// and the tallest blocks poke up another 3. 26 leaves a comfortable margin.
-const FIT_SIZE = 26;
+// `?world=8` sets how many chunks (of 24 x 24 tiles) wrap round the world.
+const requestedChunks = Math.round(Number(params.get('world') ?? DEFAULT_WORLD_CHUNKS));
+const worldChunks = Number.isFinite(requestedChunks)
+  ? Math.min(Math.max(requestedChunks, MIN_WORLD_CHUNKS), 64)
+  : DEFAULT_WORLD_CHUNKS;
+
+// The side length of the square (in world units) that must always be visible
+// round the hero. The camera follows him now, so we no longer have to fit a
+// whole chunk on screen (M3 used 26) and can zoom in: smaller = bigger hero.
+// Whatever the value, the loaded chunks reach at least 48 units from him.
+const FIT_SIZE = 16;
 
 // --- Renderer (as in M0) ---------------------------------------------------
 const container = document.getElementById('app');
@@ -77,19 +91,22 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 container.appendChild(renderer.domElement);
 
 // --- The pieces ------------------------------------------------------------
-const terrain = generateHeightMap(seed);
-const scene = buildStage(activeTheme, terrain);
+// The whole world's heights (a wrapping torus), built once from the seed.
+const world = new World(seed, worldChunks);
+const { scene, floor } = buildStage(activeTheme);
 
-// Twinkling glints on the water (lowest level) and the snow (highest level).
-const sparkles = buildSparkles(terrain, activeTheme, renderer.getPixelRatio());
-scene.add(sparkles.root);
+// The 3D meshes are built only for the chunks near the hero (chunkManager.ts).
+const chunks = new ChunkManager(world, activeTheme, renderer.getPixelRatio());
+scene.add(chunks.root);
 
 // The hero: `hero` holds his state (position, facing), `heroView` draws it.
-const hero = new Hero(terrain, angles);
+// With no start given he starts near the middle of the world, on walkable land.
+const hero = new Hero(world, angles);
 const heroView = buildHeroMesh(activeTheme);
 scene.add(heroView.root);
 
 const rig = new IsoCameraRig(angles, FIT_SIZE);
+rig.snapFocus(hero.x, hero.y, hero.z); // start looking at him; from then on the camera follows
 rig.resize(window.innerWidth / window.innerHeight);
 
 const input = new Input();
@@ -122,9 +139,21 @@ let elapsedSeconds = 0;
  */
 function update(dt: number): void {
   elapsedSeconds += dt;
-  sparkles.update(elapsedSeconds);
   rig.update(dt);
   hero.update(dt, input.heldDirections(), rig.currentYawDegrees);
+
+  // If he walked off one edge of the world and came back in at the other, his
+  // coordinates just jumped by a world's width. Everything that remembers a
+  // position must jump with him so that, on screen, nothing moves at all.
+  if (hero.wrapShift.x !== 0 || hero.wrapShift.z !== 0) {
+    rig.shiftFocus(hero.wrapShift.x, hero.wrapShift.z);
+    chunks.shift(hero.wrapShift.x, hero.wrapShift.z);
+  }
+
+  rig.follow(dt, hero.x, hero.y, hero.z);
+  chunks.update(hero.x, hero.z, elapsedSeconds); // build what came into range, drop what left
+  // Slide the floor under him in whole tiles so the grid lines stay on tile edges.
+  floor.position.set(Math.round(hero.x), 0, Math.round(hero.z));
   heroView.sync(hero, rig.currentYawDegrees);
 }
 
@@ -149,7 +178,8 @@ if (params.has('debug')) {
     hero,
     heroView,
     seedText,
-    terrain,
+    world,
+    chunks,
     // `renderer.info.render.calls` is how many draw calls the last frame used.
     renderer,
     /**
