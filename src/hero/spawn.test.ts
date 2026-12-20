@@ -5,18 +5,18 @@ import { hashSeed } from '../math/seed.ts';
 import {
   generateHeightMap,
   isForbiddenLevel,
-  levelAt,
   PEAK_LEVEL,
   WATER_LEVEL,
-  type HeightMap,
+  centredSource,
+  type TileSource,
 } from '../world/terrain.ts';
 import { MAX_STEP_UP } from './hero.ts';
 import { findSpawn } from './spawn.ts';
 
-function mapFrom(levelOf: (column: number, row: number) => number, size = 16): HeightMap {
+function mapFrom(levelOf: (column: number, row: number) => number, size = 16): TileSource {
   const levels = new Uint8Array(size * size);
   for (let row = 0; row < size; row++) for (let column = 0; column < size; column++) levels[row * size + column] = levelOf(column, row);
-  return { size, levels };
+  return centredSource({ size, levels });
 }
 
 test('on open land he starts on the tile nearest the middle', () => {
@@ -27,7 +27,7 @@ test('he never starts on water or a peak', () => {
   const map = mapFrom((c, r) => (c === 8 && r === 8 ? WATER_LEVEL : c === 7 && r === 8 ? PEAK_LEVEL : 8));
   const spawn = findSpawn(map, MAX_STEP_UP);
   assert.ok(spawn);
-  const level = levelAt(map, Math.floor(spawn.x + 8), Math.floor(spawn.z + 8));
+  const level = map.levelAtTile(Math.floor(spawn.x), Math.floor(spawn.z));
   assert.ok(!isForbiddenLevel(level));
 });
 
@@ -51,10 +51,10 @@ test('a map that is all water has nowhere to start', () => {
 
 test('the default world, and a few others, give a real start in a big region', () => {
   for (const word of ['dominic', 'hello', 'volcano', 'zebra', 'alps']) {
-    const map = generateHeightMap(hashSeed(word));
+    const map = centredSource(generateHeightMap(hashSeed(word)));
     const spawn = findSpawn(map, MAX_STEP_UP);
     assert.ok(spawn, word);
-    const level = levelAt(map, Math.floor(spawn.x + map.size / 2), Math.floor(spawn.z + map.size / 2));
+    const level = map.levelAtTile(Math.floor(spawn.x), Math.floor(spawn.z));
     assert.ok(!isForbiddenLevel(level), word);
   }
 });

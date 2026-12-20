@@ -57,7 +57,7 @@ function lerp(a: number, b: number, t: number): number {
  * The grid is one unit wide, so positions 3.0 and 4.0 are neighbouring grid
  * points; 3.5 is halfway between them.
  */
-export function valueNoise2(seed: number, x: number, y: number): number {
+export function valueNoise2(seed: number, x: number, y: number, period = 0): number {
   // Which grid square are we in? `floor` rounds DOWN, so -0.5 is in square -1
   // (not 0), which keeps negative coordinates working.
   const x0 = Math.floor(x);
@@ -67,11 +67,23 @@ export function valueNoise2(seed: number, x: number, y: number): number {
   const tx = smoothstep(x - x0);
   const ty = smoothstep(y - y0);
 
+  // PERIODIC NOISE (M4). With a `period`, grid point `period` is treated as
+  // the same point as grid point 0, so the pattern repeats every `period`
+  // units and the right edge joins the left edge with no seam. Do that to both
+  // x and y and the flat map becomes a TORUS (a doughnut): walk off one edge
+  // and you arrive, in the same terrain, at the opposite edge. With period 0
+  // (the default) the noise never repeats, as in M2.
+  const wrap = (n: number): number => (period > 0 ? ((n % period) + period) % period : n);
+  const gx0 = wrap(x0);
+  const gx1 = wrap(x0 + 1);
+  const gy0 = wrap(y0);
+  const gy1 = wrap(y0 + 1);
+
   // The random values at the four corners of the square.
-  const c00 = hashToUnit(seed, x0, y0);
-  const c10 = hashToUnit(seed, x0 + 1, y0);
-  const c01 = hashToUnit(seed, x0, y0 + 1);
-  const c11 = hashToUnit(seed, x0 + 1, y0 + 1);
+  const c00 = hashToUnit(seed, gx0, gy0);
+  const c10 = hashToUnit(seed, gx1, gy0);
+  const c01 = hashToUnit(seed, gx0, gy1);
+  const c11 = hashToUnit(seed, gx1, gy1);
 
   // Blend along x on the two edges, then blend those along y.
   return lerp(lerp(c00, c10, tx), lerp(c01, c11, tx), ty);
@@ -84,12 +96,18 @@ export function valueNoise2(seed: number, x: number, y: number): number {
  * layers add bumps on top, like real terrain. Returns a number in [0, 1).
  *
  * @param octaves  how many layers; more is more detail and more work
+ * @param period   0 for noise that never repeats. Otherwise the number of grid
+ *                 squares after which the biggest layer repeats (see
+ *                 valueNoise2). Each later octave has twice the detail, so it
+ *                 repeats after twice as many of ITS squares, which is the same
+ *                 distance, so every layer fits the repeat exactly.
  */
 export function fractalNoise2(
   seed: number,
   x: number,
   y: number,
   octaves: number,
+  period = 0,
 ): number {
   let total = 0;
   let amplitude = 1; // strength of the current layer
@@ -99,7 +117,7 @@ export function fractalNoise2(
   for (let octave = 0; octave < octaves; octave++) {
     // Add the octave number to the seed so each layer is a different noise
     // pattern; otherwise the layers would line up and just make a bigger copy.
-    total += amplitude * valueNoise2(seed + octave, x * frequency, y * frequency);
+    total += amplitude * valueNoise2(seed + octave, x * frequency, y * frequency, period * frequency);
     amplitudeSum += amplitude;
     amplitude *= 0.5;
     frequency *= 2;
