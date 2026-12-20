@@ -16,6 +16,7 @@
  *   W A S D or arrow keys   : walk (on a touch screen: the arrow pad)
  *   E (on-screen A button)  : swing the view round to the right
  *   Q (on-screen B button)  : swing the view round to the left
+ *   Shift (half-moon button): switch between Grid night and Toy-box day
  *
  * This file is the "composition root": it creates the pieces and connects
  * them. The real logic lives in the other files:
@@ -34,6 +35,7 @@
  *                  the hero and the camera share this setting
  *   ?world=8       chunks along each side of the world (5 to 64, default 16);
  *                  a small world is quick to walk all the way round
+ *   ?theme=day   start in "day" (or "night"), instead of the remembered choice
  *   ?fps           show a frames-per-second readout in the corner
  *   ?debug         expose `window.iso` in the browser console for experiments
  */
@@ -48,7 +50,8 @@ import { Input } from './input/input.ts';
 import { addTouchButtons } from './input/touchButtons.ts';
 import { IsoCameraRig } from './iso/cameraRig.ts';
 import { hashSeed } from './math/seed.ts';
-import { activeTheme } from './theme.ts';
+import { nextTheme, type Theme } from './theme.ts';
+import { browserStore, chooseInitialTheme, rememberTheme } from './themeStore.ts';
 import { ChunkManager } from './world/chunkManager.ts';
 import { buildStage } from './world/stage.ts';
 import { DEFAULT_WORLD_CHUNKS, MIN_WORLD_CHUNKS, World } from './world/world.ts';
@@ -124,16 +127,21 @@ container.appendChild(renderer.domElement);
 // --- The pieces ------------------------------------------------------------
 // The whole world's heights (a wrapping torus), built once from the seed.
 const world = new World(seed, worldChunks);
-const { scene, floor } = buildStage(activeTheme);
+// Which theme to start in: ?theme=day, else what was chosen last time, else night.
+const store = browserStore();
+let theme = chooseInitialTheme(params.get('theme'), store);
+document.documentElement.dataset.theme = theme.id; // the on-screen buttons' CSS follows
+
+const { scene, floor, setTheme: setStageTheme } = buildStage(theme);
 
 // The 3D meshes are built only for the chunks near the hero (chunkManager.ts).
-const chunks = new ChunkManager(world, activeTheme, renderer.getPixelRatio());
+const chunks = new ChunkManager(world, theme, renderer.getPixelRatio());
 scene.add(chunks.root);
 
 // The hero: `hero` holds his state (position, facing), `heroView` draws it.
 // With no start given he starts near the middle of the world, on walkable land.
 const hero = new Hero(world, angles);
-const heroView = buildHeroMesh(activeTheme);
+const heroView = buildHeroMesh(theme);
 scene.add(heroView.root);
 
 const rig = new IsoCameraRig(angles, FIT_SIZE);
@@ -145,6 +153,17 @@ const input = new Input();
 // (the Q key, the left-hand button) swings it to the left. Swinging the camera
 // right makes the world appear to rotate anticlockwise on screen, hence the
 // seemingly swapped method names.
+// Select (Shift, or the half-moon button on a touch screen) switches theme.
+function switchTheme(next: Theme): void {
+  theme = next;
+  document.documentElement.dataset.theme = theme.id;
+  setStageTheme(theme);
+  heroView.setTheme(theme);
+  chunks.setTheme(theme); // rebuilt in the new colours on the next update()
+  rememberTheme(theme, store);
+}
+input.on('Select', () => switchTheme(nextTheme(theme)));
+
 input.on('A', () => rig.turnAnticlockwise());
 input.on('B', () => rig.turnClockwise());
 // Walking is not an event but a held state: each frame the loop asks the input
@@ -238,6 +257,10 @@ if (params.has('debug')) {
     world,
     chunks,
     scene,
+    switchTheme,
+    get theme() {
+      return theme;
+    },
     // `renderer.info.render.calls` is how many draw calls the last frame used.
     renderer,
     /**

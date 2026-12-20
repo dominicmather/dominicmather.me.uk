@@ -37,6 +37,13 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
     makeButton('A', 'Turn view right', input),
   );
   container.appendChild(pad);
+
+  // Select (switch theme): a small button in the top corner, out of the way of
+  // the walking and turning buttons, since it is used far less often.
+  const select = makeButton('Select', 'Switch between night and day', input);
+  select.textContent = '\u25D0'; // a half-filled circle
+  select.className = 'touch-button touch-select';
+  container.appendChild(select);
 }
 
 function makeButton(action: Action, label: string, input: Input): HTMLButtonElement {
