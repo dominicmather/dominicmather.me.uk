@@ -49,7 +49,7 @@ import './style.css';
 
 import { Vector3, WebGLRenderer } from 'three';
 
-import { Hero, HERO_HALF_SIZE, MAX_STEP_UP } from './hero/hero.ts';
+import { Hero, HERO_HALF_SIZE, JUMPABLE_RISE } from './hero/hero.ts';
 import { buildHeroMesh } from './hero/heroMesh.ts';
 import { addHud } from './hud.ts';
 import { findSpawn, labelRegions } from './hero/spawn.ts';
@@ -57,12 +57,15 @@ import { Input } from './input/input.ts';
 import { addTouchButtons } from './input/touchButtons.ts';
 import { IsoCameraRig } from './iso/cameraRig.ts';
 import { hashSeed } from './math/seed.ts';
+import { buildCelebration } from './fx/celebration.ts';
+import { anglesForLevel, meterFraction } from './levels.ts';
 import { Progress } from './progress.ts';
 import { clearGame, loadGame, saveGame } from './save.ts';
 import { nextTheme, type Theme } from './theme.ts';
 import { browserStore, chooseInitialTheme, rememberTheme } from './themeStore.ts';
 import { ChunkManager } from './world/chunkManager.ts';
 import { CollectibleField } from './world/collectibles.ts';
+import { GLITCH_HOVER, GlitchField } from './world/glitches.ts';
 import { buildStage } from './world/stage.ts';
 import { footprintTouchesForbidden, tileHeight } from './world/terrain.ts';
 import { DEFAULT_WORLD_CHUNKS, MIN_WORLD_CHUNKS, wrapIndex, World } from './world/world.ts';
@@ -73,7 +76,7 @@ import { DEFAULT_WORLD_CHUNKS, MIN_WORLD_CHUNKS, wrapIndex, World } from './worl
 const params = new URLSearchParams(window.location.search);
 const requestedAngles = Number(params.get('angles') ?? 4);
 const ALLOWED_ANGLES = [0, 4, 8, 16];
-const angles = ALLOWED_ANGLES.includes(requestedAngles) ? requestedAngles : 4;
+const forcedAngles = params.has('angles') && ALLOWED_ANGLES.includes(requestedAngles) ? requestedAngles : null;
 
 // `?seed=volcano` picks the world. With no seed we use a fixed word, so that
 // everyone who opens the site sees the same world until they choose another.
@@ -153,16 +156,27 @@ const saved = loadGame(store, shape);
 
 // Collectibles appear only in the biggest walkable region of the FULL world, so
 // every one can be reached on foot. (Computed once: a flood fill of the map.)
-const regions = labelRegions(world, MAX_STEP_UP);
+const regions = labelRegions(world, JUMPABLE_RISE);
 const field = new CollectibleField(world, regions ?? { region: new Int32Array(world.size * world.size).fill(-1), best: 0 });
 const progress = new Progress();
-if (saved) progress.restore(saved.bits, saved.collected);
+if (saved) progress.restore(saved.bits, saved.collected, saved.glitches, saved.level);
+
+// How many directions he and the camera allow follows his level (levels.ts);
+// `?angles=` overrides that for experiments.
+const angles = forcedAngles ?? anglesForLevel(progress.level);
 
 // Where he starts: where he was last time, or else the walkable tile nearest the middle.
 const middle = world.size / 2 + 0.5;
-const spawn = findSpawn(world, MAX_STEP_UP, middle, middle) ?? { x: middle, z: middle };
+const spawn = findSpawn(world, JUMPABLE_RISE, middle, middle) ?? { x: middle, z: middle };
 let startX = saved?.hero.x ?? spawn.x;
 let startZ = saved?.hero.z ?? spawn.z;
+
+// Friendly glitches (harmless setbacks), never near the start.
+const glitches = new GlitchField(
+  world,
+  regions ?? { region: new Int32Array(world.size * world.size).fill(-1), best: 0 },
+  spawn,
+);
 
 // A save is only trusted if he is not standing somewhere forbidden now.
 if (footprintTouchesForbidden(world, startX, startZ, HERO_HALF_SIZE)) {
@@ -173,13 +187,19 @@ if (footprintTouchesForbidden(world, startX, startZ, HERO_HALF_SIZE)) {
 // The 3D meshes are built only for the chunks near the hero (chunkManager.ts).
 const chunks = new ChunkManager(world, theme, renderer.getPixelRatio(), {
   collectibles: { field, progress },
+  glitches,
 });
 scene.add(chunks.root);
 
 // The hero: `hero` holds his state (position, facing), `heroView` draws it.
 const hero = new Hero(world, angles, startX, startZ);
 const heroView = buildHeroMesh(theme);
+heroView.setLevel(progress.level, false);
 scene.add(heroView.root);
+
+// Bursts of dots for level changes.
+const celebration = buildCelebration(theme, renderer.getPixelRatio());
+scene.add(celebration.root);
 
 const rig = new IsoCameraRig(angles, FIT_SIZE);
 rig.snapFocus(hero.x, hero.y, hero.z); // start looking at him; from then on the camera follows
@@ -196,6 +216,7 @@ function switchTheme(next: Theme): void {
   document.documentElement.dataset.theme = theme.id;
   setStageTheme(theme);
   heroView.setTheme(theme);
+  celebration.setTheme(theme);
   chunks.setTheme(theme); // rebuilt in the new colours on the next update()
   rememberTheme(theme, store);
 }
@@ -203,6 +224,7 @@ input.on('Select', () => switchTheme(nextTheme(theme)));
 
 input.on('A', () => rig.turnAnticlockwise());
 input.on('B', () => rig.turnClockwise());
+input.on('Jump', () => hero.jump());
 // Walking is not an event but a held state: each frame the loop asks the input
 // layer which directions are down (see update() below).
 // Select (themes, M5) and Start (pause, later) have no job yet.
@@ -210,15 +232,32 @@ input.on('B', () => rig.turnClockwise());
 addTouchButtons(container, input);
 
 const hud = addHud(document.body);
-hud.setBits(progress.bits, false);
-progress.onCollect((bits) => hud.setBits(bits, true));
+const showHud = (effect?: 'gain' | 'loss' | 'level'): void =>
+  hud.set({ bits: progress.bits, level: progress.level, fraction: meterFraction(progress.bits, progress.level) }, effect);
+showHud();
+progress.onCollect(() => showHud('gain'));
+progress.onDrain(() => showHud('loss'));
+
+// A level change: the camera and walking directions follow, the body morphs,
+// and a burst of dots marks it (confetti going up, a soft sigh going down).
+progress.onLevel((level, previous) => {
+  if (forcedAngles === null) {
+    rig.setAngles(anglesForLevel(level));
+    hero.setAngles(anglesForLevel(level));
+  }
+  heroView.setLevel(level, true);
+  celebration.burst(hero.x, hero.y, hero.z, level > previous ? 'up' : 'down');
+  showHud('level');
+});
 
 /** Write the game to localStorage. */
 function save(): void {
   saveGame(store, shape, {
     version: 1,
     bits: progress.bits,
+    level: progress.level,
     collected: progress.collectedIds(),
+    glitches: progress.glitchIds(),
     hero: { x: hero.x, z: hero.z },
   });
 }
@@ -273,6 +312,29 @@ function collectNearby(): void {
   }
 }
 
+/** Radius within which he touches a glitch (a little smaller than for shapes: they are not "wanted"). */
+const GLITCH_RADIUS = 0.7;
+
+/** Has he bumped into a friendly glitch? Costs some bits; never anything worse. */
+function touchGlitches(): void {
+  const size = world.size;
+  const column = Math.floor(hero.x);
+  const row = Math.floor(hero.z);
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      const glitch = glitches.at(column + dc, row + dr);
+      if (!glitch || progress.isGlitchHit(glitch.id)) continue;
+      const dx = wrapIndex(glitch.column + 0.5 - hero.x + size / 2, size) - size / 2;
+      const dz = wrapIndex(glitch.row + 0.5 - hero.z + size / 2, size) - size / 2;
+      if (dx * dx + dz * dz > GLITCH_RADIUS * GLITCH_RADIUS) continue;
+      // Floating above the tile top: he must be near that height (jump over it!).
+      const top = tileHeight(world.levelAtTile(glitch.column, glitch.row)) + GLITCH_HOVER;
+      if (Math.abs(top - (hero.y + 0.3)) > 0.7) continue;
+      if (progress.hitGlitch(glitch.id, elapsedSeconds) !== null) save();
+    }
+  }
+}
+
 function update(dt: number): void {
   elapsedSeconds += dt;
   rig.update(dt);
@@ -287,6 +349,8 @@ function update(dt: number): void {
   }
 
   collectNearby();
+  touchGlitches();
+  celebration.update(dt);
   secondsSinceSave += dt;
   if (secondsSinceSave > 5) {
     secondsSinceSave = 0;
@@ -297,7 +361,7 @@ function update(dt: number): void {
   chunks.update(hero.x, hero.z, elapsedSeconds); // build what came into range, drop what left
   // Slide the floor under him in whole tiles so the grid lines stay on tile edges.
   floor.position.set(Math.round(hero.x), 0, Math.round(hero.z));
-  heroView.sync(hero, rig.currentYawDegrees);
+  heroView.sync(hero, rig.currentYawDegrees, dt);
 }
 
 // `?fps` shows a small frames-per-second readout, to tell "it feels slow" from
@@ -345,6 +409,8 @@ if (params.has('debug')) {
     world,
     chunks,
     progress,
+    glitches,
+    celebration,
     field,
     save,
     scene,

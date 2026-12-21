@@ -42,7 +42,7 @@ can make but a climb he cannot is a pit. Two protections:
    home.
 2. **How high he can climb.** In 20 test worlds at the old limit of 0.5 there
    were still a few pits he could fall into but not climb out of. Raising
-   `MAX_STEP_UP` to 0.75 (six levels) left none. (Measured with the scratch
+   `JUMPABLE_RISE` (was `MAX_STEP_UP`) to 0.75 (six levels) left none. (Measured with the scratch
    script that flood-fills forwards from the start and backwards to it.)
 
 ## Water ripples and snow glints (`src/world/sparkles.ts`)

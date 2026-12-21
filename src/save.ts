@@ -6,7 +6,8 @@
 // (Saves from the short-lived inflation mechanic carry an extra `inflated`
 // list; it is simply ignored.)
 //
-//   { version, bits, collected: [ids], hero: {x, z} }
+//   { version, bits, level, collected: [ids], glitches: [ids], hero: {x, z} }
+// (`level` and `glitches` were added in M7; saves without them still load.)
 //
 // Three habits make a save file safe to depend on:
 //
@@ -20,6 +21,7 @@
 //
 // The key includes the seed and size, so `?seed=volcano` has its own save.
 
+import { MAX_LEVEL } from './levels.ts';
 import type { TextStore } from './themeStore.ts';
 
 export const SAVE_VERSION = 1;
@@ -27,6 +29,10 @@ export const SAVE_VERSION = 1;
 export interface SaveData {
   readonly version: number;
   readonly bits: number;
+  /** His level (M7). Saved because a level can sit above its own threshold (see levels.ts). */
+  readonly level?: number;
+  /** Ids of glitches already used up (M7). */
+  readonly glitches: readonly number[];
   /** Ids of collectibles already picked up. */
   readonly collected: readonly number[];
   /** Where the hero stands. */
@@ -65,6 +71,10 @@ export function decodeSave(text: string | null | undefined, shape: WorldShape): 
   const tiles = shape.size * shape.size;
   if (!isWholeNumberIn(data.bits, 0, 1e9)) return null;
   if (!Array.isArray(data.collected) || !data.collected.every((id) => isWholeNumberIn(id, 0, tiles))) return null;
+  const level = data.level;
+  if (level !== undefined && !isWholeNumberIn(level, 1, MAX_LEVEL + 1)) return null;
+  const glitches = data.glitches ?? [];
+  if (!Array.isArray(glitches) || !glitches.every((id) => isWholeNumberIn(id, 0, tiles))) return null;
   const hero = data.hero as Record<string, unknown> | null | undefined;
   if (typeof hero !== 'object' || hero === null) return null;
   const { x, z } = hero;
@@ -74,6 +84,8 @@ export function decodeSave(text: string | null | undefined, shape: WorldShape): 
   return {
     version: SAVE_VERSION,
     bits: data.bits,
+    ...(level === undefined ? {} : { level }),
+    glitches: [...new Set(glitches as number[])],
     collected: [...new Set(data.collected as number[])],
     hero: { x, z },
   };

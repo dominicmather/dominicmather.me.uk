@@ -3,15 +3,19 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M6, "Collect". A small pink tetrahedron walks round a
+**Status:** M7, "Levels". A small pink tetrahedron walks and jumps round a
 big wrapping world of blocky hills, valleys, rippling water and snowy peaks
 built from a seed (the same seed always makes the same land), in a dark glowing
 "Grid night" look or a bright "Toy-box day" look. Spinning Platonic solids
 are worth their face count in bits; collecting one adds to a purse, and
-progress is saved. The camera
-follows him and you turn the view in smooth 90 degree steps. M0 ("Hello cube")
+progress is saved. Bits are also his level: reaching 20, 60 and 140 bits turns
+him into a cube, a tesseract (a cube in a cube) and a sphere, and makes walking
+and turning the view finer (4, 8, 16 directions, then free). Friendly flickering
+glitches cost a third of the purse if touched (jump over them!), which can drop
+him back a level, but never below level 1. The camera follows him and you turn
+the view in steps. M0 ("Hello cube")
 proved the build and deploy chain, M1 added the camera, M2 the terrain, M3 the
-hero, M4 the wrapping world and M5 the themes.
+hero, M4 the wrapping world, M5 the themes and M6 the collectibles.
 
 ## Controls
 
@@ -20,6 +24,7 @@ hero, M4 the wrapping world and M5 the themes.
 | Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
 | A          | E                    | round **A** button  | Swing the view to the right |
 | B          | Q                    | round **B** button  | Swing the view to the left  |
+| Jump       | Space                | round **JUMP** button | Hop up (about 8 levels high) |
 | Select     | Shift    | small half-moon button, top right | Switch between night and day |
 | Start      | Enter    | (later)             | Pause, later               |
 
@@ -90,7 +95,9 @@ src/theme.ts, themeStore.ts   The two colour themes, and remembering the choice
 src/hero/                   The hero: movement, ground following, spawn finding, and his mesh
 src/world/                  Terrain data, the wrapping world, chunk loading, drawing, sparkles,
                             and collectibles
-src/progress.ts, save.ts    Bits collected, and saving them in the browser
+src/progress.ts, save.ts    Bits collected, level, and saving them in the browser
+src/levels.ts               Level thresholds, directions per level
+src/fx/                     Bursts of dots (confetti for a level up)
 src/hud.ts                  The bit counter
 src/style.css               Page styles
 vite.config.ts              Build tool settings
@@ -121,6 +128,9 @@ words, with experiments to try.
   wrapping world, chunk loading, camera follow.
 - [`docs/05-themes.md`](docs/05-themes.md): the day theme, colour ramps,
   switching themes cleanly, remembering the choice.
+- [`docs/07-levels-and-jumping.md`](docs/07-levels-and-jumping.md): levels
+  with hysteresis, a jump with real physics, morphing the hero, particles and
+  friendly setbacks.
 - [`docs/06-collect.md`](docs/06-collect.md): hash-placed collectibles, the
   purse, and saving to `localStorage`.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
@@ -137,7 +147,7 @@ words, with experiments to try.
 | M4 | Wrapping world             | Many chunks that wrap round (done)                |
 | M5 | Grid night / toy-box day   | Light and dark themes (done)                      |
 | M6 | Collect                    | Platonic-solid collectibles, bits, saving (done)  |
-| M7 | Direction levels           | 4, 8, 16 and free movement                        |
+| M7 | Levels                     | Direction levels, hero shapes, jump, setbacks (done) |
 | M8 | Body evolution             | The hero's shapes and levels                      |
 | M9 | Customise                  | The machine, colours, gradients, shapes           |
 | M10| Sound and polish           | Music, effects, big touch controls                |
