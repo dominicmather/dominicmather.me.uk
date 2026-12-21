@@ -115,5 +115,4 @@ rebuilds everything with nothing left behind.
 
 ## What comes next
 
-M6: collectible Platonic solids, a bit meter, chunks that inflate and deflate,
-and saving.
+M6: collectible Platonic solids, a purse of bits, and saving.

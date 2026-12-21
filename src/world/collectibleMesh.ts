@@ -50,11 +50,8 @@ const BOB = 0.07;
 /** The drawn collectibles of one chunk. */
 export interface CollectibleLayer {
   readonly root: Group;
-  /**
-   * Move everything to its place for game time `seconds`.
-   * @param amount  how risen the chunk's terrain is (0..1): the shapes ride up with it and grow
-   */
-  update(seconds: number, amount: number): void;
+  /** Move everything to its place for game time `seconds`. */
+  update(seconds: number): void;
 }
 
 /**
@@ -103,14 +100,14 @@ export function buildCollectibleLayer(
 
   return {
     root,
-    update(seconds: number, amount: number): void {
+    update(seconds: number): void {
       for (const { mesh, items: list } of meshes) {
         list.forEach((item, i) => {
           const { column, row } = localOf(item);
           // Spin about the vertical axis, each at its own phase (from its id).
           const phase = (item.id % 97) * 0.37;
           rotation.setFromAxisAngle(up, seconds * SPIN + phase);
-          let size01 = amount; // grows with the terrain
+          let size01 = 1;
           let lift = 0;
           const age = progress.popAge(item.id, seconds);
           if (progress.isCollected(item.id)) {
@@ -119,11 +116,11 @@ export function buildCollectibleLayer(
             } else {
               // A quick pop: swell, rise, and shrink away.
               const p = age / 0.35;
-              size01 = (1 + 0.8 * p) * (1 - p * p) * amount;
+              size01 = (1 + 0.8 * p) * (1 - p * p);
               lift = p * 0.5;
             }
           }
-          const y = (topOf(column, row) + HOVER_HEIGHT) * amount + Math.sin(seconds * 2.2 + phase) * BOB + lift;
+          const y = topOf(column, row) + HOVER_HEIGHT + Math.sin(seconds * 2.2 + phase) * BOB + lift;
           position.set(column - size / 2 + 0.5, y, row - size / 2 + 0.5);
           scale.setScalar(Math.max(size01, 0.0001));
           matrix.compose(position, rotation, scale);
