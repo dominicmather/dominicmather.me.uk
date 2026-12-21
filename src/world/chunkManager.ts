@@ -22,6 +22,8 @@ import type { Progress } from '../progress.ts';
 import type { Theme } from '../theme.ts';
 import { buildCollectibleLayer, type CollectibleLayer } from './collectibleMesh.ts';
 import type { CollectibleField } from './collectibles.ts';
+import { buildGlitchLayer } from './glitchMesh.ts';
+import type { GlitchField } from './glitches.ts';
 import { buildSparkles, rippleDirectionForSeed, type Sparkles } from './sparkles.ts';
 import { tileHeight } from './terrain.ts';
 import { buildTerrainMesh } from './terrainMesh.ts';
@@ -62,12 +64,15 @@ export function chunkWindow(cx: number, cz: number, radius: number = LOAD_RADIUS
 export interface ChunkExtras {
   /** Where the collectibles are, and who has taken them. */
   readonly collectibles?: { readonly field: CollectibleField; readonly progress: Progress };
+  /** Where the friendly glitches are (M7). */
+  readonly glitches?: GlitchField;
 }
 
 interface LoadedChunk {
   readonly group: Group;
   readonly sparkles: Sparkles;
   readonly layer: CollectibleLayer | null;
+  readonly glitchLayer: CollectibleLayer | null;
 }
 
 export class ChunkManager {
@@ -124,6 +129,7 @@ export class ChunkManager {
     for (const chunk of this.loaded.values()) {
       chunk.sparkles.update(seconds);
       chunk.layer?.update(seconds);
+      chunk.glitchLayer?.update(seconds);
     }
   }
 
@@ -199,7 +205,26 @@ export class ChunkManager {
     // where this chunk sits in space (not wrapped).
     group.position.set(cx * size + size / 2, 0, cz * size + size / 2);
     this.root.add(group);
-    return { group, sparkles, layer };
+    let glitchLayer: CollectibleLayer | null = null;
+    if (this.extras.collectibles && this.extras.glitches) {
+      const found = this.extras.glitches.inChunk(cx, cz);
+      if (found.length > 0) {
+        const worldSize = this.world.size;
+        glitchLayer = buildGlitchLayer(
+          found,
+          (glitch) => ({
+            column: (((glitch.column - cx * size) % worldSize) + worldSize) % worldSize,
+            row: (((glitch.row - cz * size) % worldSize) + worldSize) % worldSize,
+          }),
+          (column, row) => tileHeight(map.levels[row * size + column] ?? 0),
+          size,
+          this.theme,
+          this.extras.collectibles.progress,
+        );
+        group.add(glitchLayer.root);
+      }
+    }
+    return { group, sparkles, layer, glitchLayer };
   }
 }
 

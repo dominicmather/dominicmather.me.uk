@@ -57,6 +57,8 @@ export interface Theme {
     /** 0 to 1: how much of each shape's colour it gives off as its own light. */
     readonly glow: number;
   };
+  /** The friendly glitches (harmless setbacks): flickering blocks of this colour. */
+  readonly glitch: number;
   /** Colour and strength of the two lights. */
   readonly ambient: { readonly colour: number; readonly intensity: number };
   readonly sun: { readonly colour: number; readonly intensity: number };
@@ -91,6 +93,7 @@ export const gridNight: Theme = {
     icosahedron: 0xffffff,
     glow: 0.55,
   },
+  glitch: 0xff4df0,
   ambient: { colour: 0xffffff, intensity: 0.45 },
   sun: { colour: 0xffffff, intensity: 1.2 },
 };
@@ -171,6 +174,7 @@ export const toyBoxDay: Theme = {
     icosahedron: 0xd81b60,
     glow: 0.25,
   },
+  glitch: 0xb02cff,
   ambient: { colour: 0xffffff, intensity: 0.8 },
   sun: { colour: 0xfff1d6, intensity: 1.0 },
 };

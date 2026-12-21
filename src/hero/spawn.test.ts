@@ -10,7 +10,7 @@ import {
   centredSource,
   type TileSource,
 } from '../world/terrain.ts';
-import { MAX_STEP_UP } from './hero.ts';
+import { JUMPABLE_RISE } from './hero.ts';
 import { findSpawn, labelRegions } from './spawn.ts';
 
 function mapFrom(levelOf: (column: number, row: number) => number, size = 16): TileSource {
@@ -20,12 +20,12 @@ function mapFrom(levelOf: (column: number, row: number) => number, size = 16): T
 }
 
 test('on open land he starts on the tile nearest the middle', () => {
-  assert.deepEqual(findSpawn(mapFrom(() => 8), MAX_STEP_UP), { x: 0.5, z: 0.5 });
+  assert.deepEqual(findSpawn(mapFrom(() => 8), JUMPABLE_RISE), { x: 0.5, z: 0.5 });
 });
 
 test('he never starts on water or a peak', () => {
   const map = mapFrom((c, r) => (c === 8 && r === 8 ? WATER_LEVEL : c === 7 && r === 8 ? PEAK_LEVEL : 8));
-  const spawn = findSpawn(map, MAX_STEP_UP);
+  const spawn = findSpawn(map, JUMPABLE_RISE);
   assert.ok(spawn);
   const level = map.levelAtTile(Math.floor(spawn.x), Math.floor(spawn.z));
   assert.ok(!isForbiddenLevel(level));
@@ -40,19 +40,19 @@ test('he starts in the biggest region, not on a small island', () => {
     if (ring === 1) return WATER_LEVEL;
     return 8;
   });
-  const spawn = findSpawn(map, MAX_STEP_UP);
+  const spawn = findSpawn(map, JUMPABLE_RISE);
   assert.ok(spawn);
   assert.ok(Math.max(Math.abs(spawn.x - 0.5), Math.abs(spawn.z - 0.5)) >= 2, `spawned at ${spawn.x}, ${spawn.z}`);
 });
 
 test('a map that is all water has nowhere to start', () => {
-  assert.equal(findSpawn(mapFrom(() => WATER_LEVEL), MAX_STEP_UP), null);
+  assert.equal(findSpawn(mapFrom(() => WATER_LEVEL), JUMPABLE_RISE), null);
 });
 
 test('the default world, and a few others, give a real start in a big region', () => {
   for (const word of ['dominic', 'hello', 'volcano', 'zebra', 'alps']) {
     const map = centredSource(generateHeightMap(hashSeed(word)));
-    const spawn = findSpawn(map, MAX_STEP_UP);
+    const spawn = findSpawn(map, JUMPABLE_RISE);
     assert.ok(spawn, word);
     const level = map.levelAtTile(Math.floor(spawn.x), Math.floor(spawn.z));
     assert.ok(!isForbiddenLevel(level), word);

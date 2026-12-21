@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { labelRegions } from '../hero/spawn.ts';
-import { MAX_STEP_UP } from '../hero/hero.ts';
+import { JUMPABLE_RISE } from '../hero/hero.ts';
 import { CollectibleField, DENSITY, KINDS, kindForRoll, POINTS, WEIGHTS } from './collectibles.ts';
 import { isForbiddenLevel } from './terrain.ts';
 import { World } from './world.ts';
 
 function fieldFor(seed: number, chunks = 8): { world: World; field: CollectibleField; best: number; region: Int32Array } {
   const world = new World(seed, chunks);
-  const regions = labelRegions(world, MAX_STEP_UP);
+  const regions = labelRegions(world, JUMPABLE_RISE);
   assert.ok(regions);
   return { world, field: new CollectibleField(world, regions), best: regions.best, region: regions.region };
 }

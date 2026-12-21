@@ -85,7 +85,7 @@ The ground under him is the **highest** tile under the four corners of his
 footprint (`groundUnder`), so he never clips a block. Before any move we compare
 the ground at the new spot with the ground here:
 
-- **rise <= 0.75 (`MAX_STEP_UP`, six levels)**: fine, he walks up it.
+- **rise <= 0.75 (six levels; since M7 this is `JUMPABLE_RISE`, reached by jumping)**: fine, he walks up it.
 - **rise > 0.75**: a wall; the move is refused.
 - **any drop**: allowed, and he falls (his height eases down quickly).
 
@@ -120,7 +120,7 @@ edge, falling) and `input.test.ts` (held state, press order, blur).
 
 ## Experiments
 
-1. In `hero.ts`, set `MAX_STEP_UP` to 0.125 and see which walls appear.
+1. In `hero.ts`, set `JUMPABLE_RISE` (was `MAX_STEP_UP`) to 0.125 and see which walls appear.
 2. Change `HERO_SPEED` and notice nothing else needs to change (delta time).
 3. Swap the key table in `input.ts` to put turning back on A and D.
 4. Open `?angles=8` and `?angles=0` and compare how he walks diagonally.
