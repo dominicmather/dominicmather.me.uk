@@ -47,6 +47,16 @@ export interface Theme {
     /** Snow, the highest level: nearly white with a hint of ice blue. */
     readonly snow: number;
   };
+  /** The collectible shapes (M6): one bright colour per kind, and how strongly they glow. */
+  readonly collectible: {
+    readonly tetrahedron: number;
+    readonly cube: number;
+    readonly octahedron: number;
+    readonly dodecahedron: number;
+    readonly icosahedron: number;
+    /** 0 to 1: how much of each shape's colour it gives off as its own light. */
+    readonly glow: number;
+  };
   /** Colour and strength of the two lights. */
   readonly ambient: { readonly colour: number; readonly intensity: number };
   readonly sun: { readonly colour: number; readonly intensity: number };
@@ -73,6 +83,14 @@ export const gridNight: Theme = {
   },
   hero: { body: 0xff4d8d, eye: 0xffffff, pupil: 0x10131a },
   sparkle: { water: 0xd8f4ff, snow: 0xf2f8ff },
+  collectible: {
+    tetrahedron: 0xffd21f,
+    cube: 0x39ff9a,
+    octahedron: 0x2fd0ff,
+    dodecahedron: 0xc77dff,
+    icosahedron: 0xffffff,
+    glow: 0.55,
+  },
   ambient: { colour: 0xffffff, intensity: 0.45 },
   sun: { colour: 0xffffff, intensity: 1.2 },
 };
@@ -145,6 +163,14 @@ export const toyBoxDay: Theme = {
   },
   hero: { body: 0xff3d7f, eye: 0xffffff, pupil: 0x10131a },
   sparkle: { water: 0xffffff, snow: 0xffffff },
+  collectible: {
+    tetrahedron: 0xff8a00,
+    cube: 0x00a86b,
+    octahedron: 0x1e6fe0,
+    dodecahedron: 0x8e2de2,
+    icosahedron: 0xd81b60,
+    glow: 0.25,
+  },
   ambient: { colour: 0xffffff, intensity: 0.8 },
   sun: { colour: 0xfff1d6, intensity: 1.0 },
 };

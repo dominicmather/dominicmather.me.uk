@@ -20,6 +20,8 @@ body {
   --button-line: #00e5ff;
   --button-fill: rgba(5, 7, 13, 0.55);
   --button-pressed: rgba(0, 229, 255, 0.35);
+  --hud-text: #e8fbff;
+  --hud-accent: #ffd21f;
 }
 
 :root[data-theme='day'] {
@@ -27,6 +29,8 @@ body {
   --button-line: #23406b;
   --button-fill: rgba(255, 255, 255, 0.6);
   --button-pressed: rgba(35, 64, 107, 0.3);
+  --hud-text: #23406b;
+  --hud-accent: #ff8a00;
 }
 
 /* The container fills the whole window. */
@@ -39,6 +43,54 @@ body {
    underneath it. Making it a block removes that gap. */
 canvas {
   display: block;
+}
+
+/* --- The bit counter (see src/hud.ts) ---------------------------------------- */
+
+.hud {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  left: calc(14px + env(safe-area-inset-left));
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 14px;
+  border: 2px solid var(--button-line);
+  border-radius: 999px;
+  background: var(--button-fill);
+  color: var(--hud-text);
+  font: bold 22px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hud-icon {
+  color: var(--hud-accent);
+}
+
+/* A short, gentle swell when bits are gained. */
+.hud-pulse {
+  animation: hud-pulse 0.4s ease-out;
+}
+
+@keyframes hud-pulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-pulse {
+    animation: none;
+  }
 }
 
 /* --- On-screen A / B buttons (see src/input/touchButtons.ts) -------------- */

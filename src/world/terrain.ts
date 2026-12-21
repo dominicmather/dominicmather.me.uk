@@ -39,6 +39,14 @@ export function tileHeight(level: number): number {
 // thing if the number of levels ever changes.
 // ---------------------------------------------------------------------------
 
+/**
+ * The "level" of a tile that is not inflated (M6): just the bare floor, a
+ * little below even the lowest real level. tileHeight(FLAT_LEVEL) is exactly
+ * 0, so a flat tile is level ground that can be walked on freely (it is
+ * neither water nor a peak, and not slow).
+ */
+export const FLAT_LEVEL = -1;
+
 /** The lowest level: water. */
 export const WATER_LEVEL = 0;
 
