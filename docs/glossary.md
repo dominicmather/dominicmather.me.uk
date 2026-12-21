@@ -44,8 +44,6 @@ the number of frames, so the speed is the same on slow and fast screens.
 
 **Held input.** A key or button that is *down right now* (a state we poll each frame), as opposed to an *event* like "was just pressed". Walking uses held input; turning the view uses events.
 
-**Inflation.** In this game, a chunk of land rising out of the flat grid (and sinking back). Only inflated chunks are real terrain, which keeps the amount drawn small.
-
 **Instancing.** Drawing many copies of one shape in a single draw call, each with its own position, size and colour. Three.js class `InstancedMesh`.
 
 **`localStorage`.** A little text the browser keeps for a site on one device, between visits. It can be missing or blocked, so every use is in `try` / `catch`. Our save file lives there.

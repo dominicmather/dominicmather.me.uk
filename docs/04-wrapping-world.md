@@ -148,8 +148,8 @@ other, `wrapShift` reported once, a whole lap, walls across the seam).
 
 ## Known limits
 
-- Every nearby chunk is fully built. The design brief's "unexplored space is a
-  bare wireframe grid" and inflating chunks by collecting things is M6.
+- Every nearby chunk is fully built. (M6 tried inflating chunks only near
+  collected shapes, but it was dropped.)
 - The whole world is generated at start-up. At 64 chunks per side that is
   1,536 x 1,536 tiles and takes a noticeable moment.
 - Sparkle patterns repeat per chunk shape (positions are seeded by tile number

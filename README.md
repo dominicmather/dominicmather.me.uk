@@ -3,12 +3,12 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M6, "Collect and inflate". A small pink tetrahedron walks round a
+**Status:** M6, "Collect". A small pink tetrahedron walks round a
 big wrapping world of blocky hills, valleys, rippling water and snowy peaks
 built from a seed (the same seed always makes the same land), in a dark glowing
 "Grid night" look or a bright "Toy-box day" look. Spinning Platonic solids
-are worth their face count in bits; collecting one makes the land round it rise
-out of the grid, while old areas sink back, and progress is saved. The camera
+are worth their face count in bits; collecting one adds to a purse, and
+progress is saved. The camera
 follows him and you turn the view in smooth 90 degree steps. M0 ("Hello cube")
 proved the build and deploy chain, M1 added the camera, M2 the terrain, M3 the
 hero, M4 the wrapping world and M5 the themes.
@@ -89,7 +89,7 @@ src/input/                  Keyboard and touch -> walking directions and A, B, S
 src/theme.ts, themeStore.ts   The two colour themes, and remembering the choice
 src/hero/                   The hero: movement, ground following, spawn finding, and his mesh
 src/world/                  Terrain data, the wrapping world, chunk loading, drawing, sparkles,
-                            collectibles and inflation
+                            and collectibles
 src/progress.ts, save.ts    Bits collected, and saving them in the browser
 src/hud.ts                  The bit counter
 src/style.css               Page styles
@@ -121,9 +121,8 @@ words, with experiments to try.
   wrapping world, chunk loading, camera follow.
 - [`docs/05-themes.md`](docs/05-themes.md): the day theme, colour ramps,
   switching themes cleanly, remembering the choice.
-- [`docs/06-collect-and-inflate.md`](docs/06-collect-and-inflate.md):
-  hash-placed collectibles, inflating and deflating chunks, a performance
-  budget, and saving to `localStorage`.
+- [`docs/06-collect.md`](docs/06-collect.md): hash-placed collectibles, the
+  purse, and saving to `localStorage`.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
   comparisons to things you may know from backend and CDK work.
 
@@ -137,7 +136,7 @@ words, with experiments to try.
 | M3 | Tetrahedron walks          | Hero, input layer, collision (done)               |
 | M4 | Wrapping world             | Many chunks that wrap round (done)                |
 | M5 | Grid night / toy-box day   | Light and dark themes (done)                      |
-| M6 | Collect and inflate        | Platonic-solid collectibles, bits, saving (done)  |
+| M6 | Collect                    | Platonic-solid collectibles, bits, saving (done)  |
 | M7 | Direction levels           | 4, 8, 16 and free movement                        |
 | M8 | Body evolution             | The hero's shapes and levels                      |
 | M9 | Customise                  | The machine, colours, gradients, shapes           |
