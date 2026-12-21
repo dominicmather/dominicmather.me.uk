@@ -3,13 +3,15 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M5, "Grid night and toy-box day". A small pink tetrahedron walks
-round a big wrapping world of blocky hills, valleys, rippling water and snowy
-peaks built from a seed (the same seed always makes the same land), in a dark
-glowing "Grid night" look or a bright "Toy-box day" look. The camera follows
-him and you turn the view in smooth 90 degree steps. M0 ("Hello cube") proved
-the build and deploy chain, M1 added the camera, M2 the terrain, M3 the hero,
-and M4 the wrapping world.
+**Status:** M6, "Collect and inflate". A small pink tetrahedron walks round a
+big wrapping world of blocky hills, valleys, rippling water and snowy peaks
+built from a seed (the same seed always makes the same land), in a dark glowing
+"Grid night" look or a bright "Toy-box day" look. Spinning Platonic solids
+are worth their face count in bits; collecting one makes the land round it rise
+out of the grid, while old areas sink back, and progress is saved. The camera
+follows him and you turn the view in smooth 90 degree steps. M0 ("Hello cube")
+proved the build and deploy chain, M1 added the camera, M2 the terrain, M3 the
+hero, M4 the wrapping world and M5 the themes.
 
 ## Controls
 
@@ -25,7 +27,11 @@ Water (the lowest level) and snow-capped peaks (the highest) are off limits, the
 levels next to them (mud, deep snow) halve your speed, water shows drifting
 ripples and snow twinkles.
 
-URL options: `?theme=day` (or `night`), `?seed=volcano` (any text picks a different world), `?world=5`
+Walk onto a spinning shape to collect it (a tetrahedron is 4 bits, cube 6,
+octahedron 8, dodecahedron 12, icosahedron 20). The counter in the top-left
+only goes up. The game saves in your browser.
+
+URL options: `?reset` (forget the saved game), `?theme=day` (or `night`), `?seed=volcano` (any text picks a different world), `?world=5`
 (chunks round the world, 5 to 64, default 8), `?fps` (shows a frames-per-second
 readout), `?angles=8`
 (also `16`, or `0` for free turning), `?debug`
@@ -81,8 +87,11 @@ src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning
 src/input/                  Keyboard and touch -> walking directions and A, B, Select, Start
 src/theme.ts, themeStore.ts   The two colour themes, and remembering the choice
-src/hero/                   The hero: movement, ground following, and his mesh
-src/world/                  Terrain data, the wrapping world, chunk loading, drawing, sparkles
+src/hero/                   The hero: movement, ground following, spawn finding, and his mesh
+src/world/                  Terrain data, the wrapping world, chunk loading, drawing, sparkles,
+                            collectibles and inflation
+src/progress.ts, save.ts    Bits collected, and saving them in the browser
+src/hud.ts                  The bit counter
 src/style.css               Page styles
 vite.config.ts              Build tool settings
 tsconfig.json               TypeScript settings
@@ -112,6 +121,9 @@ words, with experiments to try.
   wrapping world, chunk loading, camera follow.
 - [`docs/05-themes.md`](docs/05-themes.md): the day theme, colour ramps,
   switching themes cleanly, remembering the choice.
+- [`docs/06-collect-and-inflate.md`](docs/06-collect-and-inflate.md):
+  hash-placed collectibles, inflating and deflating chunks, a performance
+  budget, and saving to `localStorage`.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
   comparisons to things you may know from backend and CDK work.
 
@@ -125,7 +137,7 @@ words, with experiments to try.
 | M3 | Tetrahedron walks          | Hero, input layer, collision (done)               |
 | M4 | Wrapping world             | Many chunks that wrap round (done)                |
 | M5 | Grid night / toy-box day   | Light and dark themes (done)                      |
-| M6 | Collect and inflate        | Platonic-solid collectibles, bits, saving         |
+| M6 | Collect and inflate        | Platonic-solid collectibles, bits, saving (done)  |
 | M7 | Direction levels           | 4, 8, 16 and free movement                        |
 | M8 | Body evolution             | The hero's shapes and levels                      |
 | M9 | Customise                  | The machine, colours, gradients, shapes           |

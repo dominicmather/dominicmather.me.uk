@@ -44,7 +44,11 @@ the number of frames, so the speed is the same on slow and fast screens.
 
 **Held input.** A key or button that is *down right now* (a state we poll each frame), as opposed to an *event* like "was just pressed". Walking uses held input; turning the view uses events.
 
+**Inflation.** In this game, a chunk of land rising out of the flat grid (and sinking back). Only inflated chunks are real terrain, which keeps the amount drawn small.
+
 **Instancing.** Drawing many copies of one shape in a single draw call, each with its own position, size and colour. Three.js class `InstancedMesh`.
+
+**`localStorage`.** A little text the browser keeps for a site on one device, between visits. It can be missing or blocked, so every use is in `try` / `catch`. Our save file lives there.
 
 **Isometric.** A view from a fixed diagonal angle (a true one is about 35.264 degrees above the horizon) with no perspective shrinking, so all three visible faces of a cube look equally foreshortened.
 
@@ -102,11 +106,15 @@ Pages hosts these for free.
 
 **Step-up.** The most a walker may climb in one move. Higher than that and the block is a wall; lower and he simply walks up it.
 
+**Platonic solid.** One of the five shapes whose faces are all the same regular polygon: tetrahedron (4 faces), cube (6), octahedron (8), dodecahedron (12), icosahedron (20). In the game each is worth its face count in bits.
+
 **Tetrahedron.** The simplest solid: four triangular faces, four corners. The hero's first body.
 
 **Torus.** The shape of a doughnut. A flat map whose opposite edges are joined is a torus: walk off one side, appear on the other.
 
 **Unit test.** A small automatic check of one piece of code. Run all of ours with `npm test`.
+
+**Versioned save.** A save file that records which format it is in (`version: 1`), so future code can recognise, convert or safely ignore old ones.
 
 **Vertex (plural vertices).** A corner point of a shape.
 

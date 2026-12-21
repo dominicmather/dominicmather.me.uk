@@ -11,7 +11,7 @@ import {
   type TileSource,
 } from '../world/terrain.ts';
 import { MAX_STEP_UP } from './hero.ts';
-import { findSpawn } from './spawn.ts';
+import { findSpawn, labelRegions } from './spawn.ts';
 
 function mapFrom(levelOf: (column: number, row: number) => number, size = 16): TileSource {
   const levels = new Uint8Array(size * size);
@@ -57,4 +57,19 @@ test('the default world, and a few others, give a real start in a big region', (
     const level = map.levelAtTile(Math.floor(spawn.x), Math.floor(spawn.z));
     assert.ok(!isForbiddenLevel(level), word);
   }
+});
+
+test('labelRegions numbers connected areas and marks forbidden tiles -1', () => {
+  // A 4 x 4 map: a water column (level 0) splits it into a left and a right half.
+  const L = 8;
+  const levels = new Uint8Array(16).fill(L);
+  for (let row = 0; row < 4; row++) levels[row * 4 + 1] = 0;
+  const source = centredSource({ size: 4, levels });
+  const regions = labelRegions(source, 0.75);
+  assert.ok(regions);
+  const { region, best } = regions;
+  assert.equal(region[1], -1);
+  assert.notEqual(region[0], region[2]);
+  assert.equal(region[2], region[3]);
+  assert.equal(region[2], best, 'the right half (two columns) is bigger than the left (one)');
 });

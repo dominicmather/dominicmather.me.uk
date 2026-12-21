@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { clearGame, decodeSave, encodeSave, loadGame, saveGame, saveKey, type SaveData } from './save.ts';
+import type { TextStore } from './themeStore.ts';
+
+const shape = { seed: 42, size: 192, chunksPerSide: 8 };
+const good: SaveData = { version: 1, bits: 30, collected: [5, 900], inflated: [0, 9, 63], hero: { x: 10.5, z: 100.5 } };
+
+function fakeStore(): TextStore & { data: Record<string, string> } {
+  const data: Record<string, string> = {};
+  return {
+    data,
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => {
+      data[k] = v;
+    },
+    removeItem: (k) => {
+      delete data[k];
+    },
+  };
+}
+
+test('a save survives the round trip', () => {
+  assert.deepEqual(decodeSave(encodeSave(good), shape), good);
+});
+
+test('each world has its own save', () => {
+  assert.notEqual(saveKey(shape), saveKey({ ...shape, seed: 43 }));
+  assert.notEqual(saveKey(shape), saveKey({ ...shape, size: 120 }));
+});
+
+test('anything not a valid save for this world is ignored, never a crash', () => {
+  const bad = [
+    null,
+    '',
+    'not json',
+    '42',
+    'null',
+    JSON.stringify({ ...good, version: 2 }),
+    JSON.stringify({ ...good, bits: -1 }),
+    JSON.stringify({ ...good, bits: 1.5 }),
+    JSON.stringify({ ...good, collected: [192 * 192] }),
+    JSON.stringify({ ...good, collected: 'x' }),
+    JSON.stringify({ ...good, inflated: [64] }),
+    JSON.stringify({ ...good, hero: { x: 500, z: 1 } }),
+    JSON.stringify({ ...good, hero: null }),
+    JSON.stringify({ ...good, hero: { x: 'a', z: 1 } }),
+  ];
+  for (const text of bad) assert.equal(decodeSave(text, shape), null, String(text));
+});
+
+test('duplicates in a save are tidied away', () => {
+  const data = decodeSave(JSON.stringify({ ...good, collected: [1, 1, 2] }), shape);
+  assert.deepEqual(data?.collected, [1, 2]);
+});
+
+test('save, load and clear through a store', () => {
+  const store = fakeStore();
+  assert.equal(loadGame(store, shape), null);
+  saveGame(store, shape, good);
+  assert.deepEqual(loadGame(store, shape), good);
+  clearGame(store, shape);
+  assert.equal(loadGame(store, shape), null);
+});
+
+test('blocked storage is harmless', () => {
+  const broken: TextStore = {
+    getItem() {
+      throw new Error('blocked');
+    },
+    setItem() {
+      throw new Error('blocked');
+    },
+    removeItem() {
+      throw new Error('blocked');
+    },
+  };
+  assert.equal(loadGame(broken, shape), null);
+  saveGame(broken, shape, good);
+  clearGame(broken, shape);
+  assert.equal(loadGame(null, shape), null);
+});
