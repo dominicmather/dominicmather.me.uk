@@ -53,7 +53,7 @@ The world wraps around like Pac-Man: walk off one edge and arrive at the opposit
 - **Chunks:** the world is a fixed grid of square chunks. Starting guess, to be tuned: 16 by 16 tiles per chunk, 32 by 32 chunks in the wrap. As built in M4: 24 by 24 tiles per chunk and 8 by 8 chunks (192 by 192 tiles), with a 5 by 5 window of chunk meshes kept round the hero.
 - **Seeded generation:** terrain comes from seeded noise, so the same seed always gives the same world, and a seed can be shared.
 - **Seamless wrapping:** noise is sampled on a torus (a 4D trick) so the left and right edges, and top and bottom, match.
-- **Inflate and deflate:** unexplored space is a bare wireframe grid. Collecting things inflates nearby chunks, with terrain rising out of the grid in colour. Chunks furthest from him deflate back to wireframe, so only a fixed number are active at once.
+- **Inflate and deflate (dropped):** the original idea was bare wireframe space that inflates round collected things while far chunks deflate. It was built in M6, then removed after play-testing: simply collecting into a purse is the better game for now, and the whole world stays visible. The chunk loader still keeps only the chunks near him drawn.
 - **Saving:** because terrain regenerates from the seed, only what he has collected needs saving, in the browser's local storage.
 
 ## Character, levels and upgrades
@@ -88,7 +88,6 @@ Collecting things fills a meter of "bits", which acts like health. Filling it pa
 - **No dying, no game over:** There is always a floor, so he can always move and always collect: level 1 early on, and level 8 once he has reached level 9 or 10.
 - **No harsh feedback:** no red flashes, scary sounds or failure messages. A setback is a gentle "power down" that refills.
 - **Suggestion:** make the threshold to level up slightly higher than the one to drop, so the level doesn't flicker back and forth near the boundary.
-- **World link (optional):** the level could also set how much world is inflated around him, so progress visibly makes the world bigger and brighter.
 
 ## Collectibles: the Platonic solids
 
@@ -184,7 +183,7 @@ Each milestone is playable and deployed before the next begins, so there is alwa
 | M3 | Tetrahedron walks | Tetrahedron hero, input layer, collision and step-up, 4-direction movement | Input abstraction, simple collision | He walks around the terrain without falling through |
 | M4 | Wrapping world | Many chunks, wrap-around, seamless noise, chunk loading | Modulo coordinates, torus noise | Walking far enough returns him to where he started |
 | M5 | Grid night and toy-box day | Wireframe grid, glowing edges, light and dark themes | Materials, lighting, outlines | Select switches themes cleanly |
-| M6 | Collect and inflate | Platonic-solid collectibles worth their face count in bits, bit meter, inflate and deflate chunks, saving | State, performance budgets, local storage | Collecting grows the world and old areas fade back |
+| M6 | Collect | Platonic-solid collectibles worth their face count in bits, collected into a purse (bit counter), saving. Inflate and deflate was tried and dropped. The purse is spent at the machine in later milestones | State, local storage | Collected shapes add to the purse, which is still there after a reload |
 | M7 | Direction levels | 4, 8, 16 and free movement and camera, hero shapes (tetrahedron, cube, tesseract, sphere), gentle level drops that never go below the floor, celebrations, a jump that replaces the fixed step-up limit (`MAX_STEP_UP`) | Game state design | Levels change smoothly and never fail |
 | M8 | Body evolution | Octahedron, dodecahedron and icosahedron forms, the sphere, the spinning-head figure, the final figure with legs, shoulders, hands and head, morphs between forms, day and night theme modes | Procedural meshes, composite models, animation, morphing | Each form appears at its level and morphs smoothly into the next |
 | M9 | Customise | The machine, spending from the single purse (capped at half his total) on colours, solid colours and gradients, changing the shape of each body part, free play at level 11 | Materials and gradients, a simple editing screen, saving choices | He can recolour and reshape his figure, and the choices are kept |

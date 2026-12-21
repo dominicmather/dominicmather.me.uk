@@ -1,5 +1,5 @@
 /**
- * M6: "Collect and inflate" (on top of M4's wrapping world and M5's themes).
+ * M6: "Collect" (on top of M4's wrapping world and M5's themes).
  *
  * M3 put a hero on one chunk of terrain. M4 makes the world much bigger and
  * round: walk off one edge and you arrive at the opposite one, like Pac-Man.
@@ -19,8 +19,8 @@
  *   Shift (half-moon button): switch between Grid night and Toy-box day
  *
  * M6 adds spinning Platonic-solid collectibles (worth their face count in
- * bits), a bit counter, chunks that inflate out of the grid round what you
- * collect and deflate when far away, and saving in the browser.
+ * bits), a bit counter, a purse that keeps them,
+ * and saving in the browser.
  *
  * This file is the "composition root": it creates the pieces and connects
  * them. The real logic lives in the other files:
@@ -63,7 +63,6 @@ import { nextTheme, type Theme } from './theme.ts';
 import { browserStore, chooseInitialTheme, rememberTheme } from './themeStore.ts';
 import { ChunkManager } from './world/chunkManager.ts';
 import { CollectibleField } from './world/collectibles.ts';
-import { chunksAround, Inflation } from './world/inflation.ts';
 import { buildStage } from './world/stage.ts';
 import { footprintTouchesForbidden, tileHeight } from './world/terrain.ts';
 import { DEFAULT_WORLD_CHUNKS, MIN_WORLD_CHUNKS, wrapIndex, World } from './world/world.ts';
@@ -93,14 +92,15 @@ const worldChunks = Number.isFinite(requestedChunks)
 // round the hero. The camera follows him now, so we no longer have to fit a
 // whole chunk on screen (M3 used 26) and can zoom in: smaller = bigger hero.
 // Whatever the value, the loaded chunks reach at least 48 units from him.
-const FIT_SIZE = 16;
+const FIT_SIZE = 12;
 
 // ...but never let one world unit get bigger than this many CSS pixels. A
-// phone is about 390 pixels across, so 16 units is 24 pixels per unit: fine.
-// A desktop window 900 pixels tall would make it 56, which feels zoomed in
-// (and, because the hero walks a fixed number of units a second, sluggish
-// relative to the screen). So on big windows we show more units instead.
-const MAX_PIXELS_PER_UNIT = 32;
+// phone is about 390 pixels across, so 12 units is 32 pixels per unit. A
+// desktop window 900 pixels tall would make it 75, which feels zoomed in (and,
+// because the hero walks a fixed number of units a second, sluggish relative
+// to the screen). So on big windows we show more units instead.
+// (M6 playtest: 16 and 32 made the hero and the collectibles too small.)
+const MAX_PIXELS_PER_UNIT = 44;
 
 // The loaded chunks reach at least 48 units from the hero, so never show
 // more than this many units across or the edge of the loaded world could
@@ -146,7 +146,7 @@ document.documentElement.dataset.theme = theme.id; // the on-screen buttons' CSS
 
 const { scene, floor, setTheme: setStageTheme } = buildStage(theme);
 
-// --- Saved game, collectibles and inflation (M6) ---------------------------
+// --- Saved game, collectibles and the purse (M6) ---------------------------
 const shape = { seed, size: world.size, chunksPerSide: world.chunksPerSide };
 if (params.has('reset')) clearGame(store, shape);
 const saved = loadGame(store, shape);
@@ -164,28 +164,20 @@ const spawn = findSpawn(world, MAX_STEP_UP, middle, middle) ?? { x: middle, z: m
 let startX = saved?.hero.x ?? spawn.x;
 let startZ = saved?.hero.z ?? spawn.z;
 
-// Only a few chunks start solid: the saved ones, or the 3 x 3 round the start.
-const inflation = new Inflation(
-  world,
-  saved && saved.inflated.length > 0
-    ? saved.inflated
-    : chunksAround(world, Math.floor(startX / world.chunkSize), Math.floor(startZ / world.chunkSize)),
-);
 // A save is only trusted if he is not standing somewhere forbidden now.
-if (footprintTouchesForbidden(inflation, startX, startZ, HERO_HALF_SIZE)) {
+if (footprintTouchesForbidden(world, startX, startZ, HERO_HALF_SIZE)) {
   startX = spawn.x;
   startZ = spawn.z;
 }
 
 // The 3D meshes are built only for the chunks near the hero (chunkManager.ts).
 const chunks = new ChunkManager(world, theme, renderer.getPixelRatio(), {
-  inflation,
   collectibles: { field, progress },
 });
 scene.add(chunks.root);
 
 // The hero: `hero` holds his state (position, facing), `heroView` draws it.
-const hero = new Hero(inflation, angles, startX, startZ);
+const hero = new Hero(world, angles, startX, startZ);
 const heroView = buildHeroMesh(theme);
 scene.add(heroView.root);
 
@@ -227,7 +219,6 @@ function save(): void {
     version: 1,
     bits: progress.bits,
     collected: progress.collectedIds(),
-    inflated: inflation.inflatedChunks(),
     hero: { x: hero.x, z: hero.z },
   });
 }
@@ -271,19 +262,13 @@ function collectNearby(): void {
     for (let dc = -1; dc <= 1; dc++) {
       const item = field.at(column + dc, row + dr);
       if (!item || progress.isCollected(item.id)) continue;
-      const chunkX = Math.floor(item.column / world.chunkSize);
-      const chunkZ = Math.floor(item.row / world.chunkSize);
-      if (!inflation.isSolid(chunkX, chunkZ)) continue; // it is not there until its chunk is
       // Shortest distance across the seam: item tile centre minus hero, wrapped to +-size/2.
       const dx = wrapIndex(item.column + 0.5 - hero.x + size / 2, size) - size / 2;
       const dz = wrapIndex(item.row + 0.5 - hero.z + size / 2, size) - size / 2;
       if (dx * dx + dz * dz > PICKUP_RADIUS * PICKUP_RADIUS) continue;
       // Not through a cliff: he must be about as high as the tile top.
       if (Math.abs(tileHeight(world.levelAtTile(item.column, item.row)) - hero.y) > 0.8) continue;
-      if (progress.collect(item, elapsedSeconds)) {
-        inflation.inflateAround(chunkX, chunkZ);
-        save();
-      }
+      if (progress.collect(item, elapsedSeconds)) save();
     }
   }
 }
@@ -302,7 +287,6 @@ function update(dt: number): void {
   }
 
   collectNearby();
-  inflation.update(dt, hero.x, hero.z);
   secondsSinceSave += dt;
   if (secondsSinceSave > 5) {
     secondsSinceSave = 0;
@@ -360,7 +344,6 @@ if (params.has('debug')) {
     seedText,
     world,
     chunks,
-    inflation,
     progress,
     field,
     save,

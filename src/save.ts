@@ -2,9 +2,11 @@
 //
 // The browser's `localStorage` keeps a little text for the site on this
 // device. We store ONE small piece of JSON per world. The world itself is
-// never saved (it is rebuilt from the seed); only what the player changed:
+// never saved (it is rebuilt from the seed); only what the player changed.
+// (Saves from the short-lived inflation mechanic carry an extra `inflated`
+// list; it is simply ignored.)
 //
-//   { version, bits, collected: [ids], inflated: [chunk numbers], hero: {x, z} }
+//   { version, bits, collected: [ids], hero: {x, z} }
 //
 // Three habits make a save file safe to depend on:
 //
@@ -27,8 +29,6 @@ export interface SaveData {
   readonly bits: number;
   /** Ids of collectibles already picked up. */
   readonly collected: readonly number[];
-  /** Chunk numbers (row * chunksPerSide + column) that are inflated. */
-  readonly inflated: readonly number[];
   /** Where the hero stands. */
   readonly hero: { readonly x: number; readonly z: number };
 }
@@ -63,10 +63,8 @@ export function decodeSave(text: string | null | undefined, shape: WorldShape): 
   if (data.version !== SAVE_VERSION) return null;
 
   const tiles = shape.size * shape.size;
-  const chunks = shape.chunksPerSide * shape.chunksPerSide;
   if (!isWholeNumberIn(data.bits, 0, 1e9)) return null;
   if (!Array.isArray(data.collected) || !data.collected.every((id) => isWholeNumberIn(id, 0, tiles))) return null;
-  if (!Array.isArray(data.inflated) || !data.inflated.every((id) => isWholeNumberIn(id, 0, chunks))) return null;
   const hero = data.hero as Record<string, unknown> | null | undefined;
   if (typeof hero !== 'object' || hero === null) return null;
   const { x, z } = hero;
@@ -77,7 +75,6 @@ export function decodeSave(text: string | null | undefined, shape: WorldShape): 
     version: SAVE_VERSION,
     bits: data.bits,
     collected: [...new Set(data.collected as number[])],
-    inflated: [...new Set(data.inflated as number[])],
     hero: { x, z },
   };
 }
