@@ -22,9 +22,10 @@ hero, M4 the wrapping world, M5 the themes and M6 the collectibles.
 | Pad button | Keyboard             | Touch screen        | Does                        |
 | ---------- | -------------------- | ------------------- | --------------------------- |
 | Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
-| A          | E                    | round **A** button  | Swing the view to the right |
-| B          | Q                    | round **B** button  | Swing the view to the left  |
-| Jump       | Space                | round **JUMP** button | Hop up (about 8 levels high) |
+| A          | E                    | round **A** button, right | Swing the view to the right |
+| B          | Q                    | round **B** button, left | Swing the view to the left  |
+| X          | Space or X           | round **X** button, top  | Jump (about 8 levels high) |
+| Y          | (none)               | round **Y** button, bottom | Nothing yet            |
 | Select     | Shift    | small half-moon button, top right | Switch between night and day |
 | Start      | Enter    | (later)             | Pause, later               |
 
@@ -98,7 +99,7 @@ src/world/                  Terrain data, the wrapping world, chunk loading, dra
 src/progress.ts, save.ts    Bits collected, level, and saving them in the browser
 src/levels.ts               Level thresholds, directions per level
 src/fx/                     Bursts of dots (confetti for a level up)
-src/hud.ts                  The bit counter
+src/hud.ts                  The bit counter and the circular level meter
 src/style.css               Page styles
 vite.config.ts              Build tool settings
 tsconfig.json               TypeScript settings

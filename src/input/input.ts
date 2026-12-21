@@ -9,7 +9,7 @@
 //
 // There are two kinds of input, because they behave differently:
 //
-//   ACTIONS  : the pad buttons (A, B, Select, Start) and Jump. They are EVENTS:
+//   ACTIONS  : the pad buttons (A, B, X, Y, Select, Start). They are EVENTS:
 //              one press, one thing happens, then it is over. "Turn the view."
 //
 //   DIRECTIONS : up, down, left, right. They are STATE: for as long as a
@@ -19,8 +19,11 @@
 
 import type { Direction } from '../hero/direction.ts';
 
-/** The four pad buttons, plus Jump (M7). */
-export type Action = 'A' | 'B' | 'Select' | 'Start' | 'Jump';
+/**
+ * The pad buttons. X jumps; Y has no job yet. (On the touch pad they sit in the
+ * same plus shape as the walking buttons: X top, B left, A right, Y bottom.)
+ */
+export type Action = 'A' | 'B' | 'X' | 'Y' | 'Select' | 'Start';
 
 /** A function that gets called when an action happens. */
 export type ActionHandler = () => void;
@@ -35,14 +38,15 @@ export type ActionHandler = () => void;
  *
  * The view-turn keys are Q and E, either side of W, so the left hand can
  * walk with WASD and turn the view without moving. E is the A button (turn
- * right) and Q is the B button (turn left). Space jumps.
+ * right) and Q is the B button (turn left). Space (or X) is the X button, jump.
  */
 const KEY_TO_ACTION: Readonly<Record<string, Action>> = {
   KeyE: 'A',
   KeyQ: 'B',
   ShiftLeft: 'Select',
   ShiftRight: 'Select',
-  Space: 'Jump',
+  Space: 'X',
+  KeyX: 'X',
   Enter: 'Start',
   NumpadEnter: 'Start',
 };
