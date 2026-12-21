@@ -38,6 +38,12 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
   );
   container.appendChild(pad);
 
+  // Jump: above the A and B buttons, where the right thumb rests.
+  const jump = makeButton('Jump', 'Jump', input);
+  jump.textContent = 'JUMP';
+  jump.className = 'touch-button touch-jump';
+  container.appendChild(jump);
+
   // Select (switch theme): a small button in the top corner, out of the way of
   // the walking and turning buttons, since it is used far less often.
   const select = makeButton('Select', 'Switch between night and day', input);

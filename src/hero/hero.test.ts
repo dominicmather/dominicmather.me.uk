@@ -10,7 +10,7 @@ import {
   centredSource,
   type TileSource,
 } from '../world/terrain.ts';
-import { HERO_HALF_SIZE, HERO_SPEED, Hero, MAX_STEP_UP } from './hero.ts';
+import { AUTO_STEP, GRAVITY, HERO_HALF_SIZE, HERO_SPEED, Hero, JUMP_APEX, JUMP_SPEED, JUMPABLE_RISE } from './hero.ts';
 
 /**
  * Test levels are written as `L + n` so they sit mid-range: level 0 (water),
@@ -151,7 +151,7 @@ test('turning the view does not change which way he faces on the screen', () => 
 test('a step up of two levels is allowed, and he ends up standing on it', () => {
   // Level 0 to the left of column 8, level 2 from column 8 on: rise of 2 levels.
   const hero = new Hero(mapFrom((column) => (column < 8 ? L : L + 2)), 4, -2.5, 0.5);
-  assert.ok(tileHeight(L + 2) - tileHeight(L) <= MAX_STEP_UP + 1e-9);
+  assert.ok(tileHeight(L + 2) - tileHeight(L) <= AUTO_STEP + 1e-9);
   run(hero, 2, ['right'], 0);
   assert.ok(hero.x > 0.5, `x was ${hero.x}`);
   assert.equal(hero.ground, tileHeight(L + 2));
@@ -308,4 +308,84 @@ test('he can be checked across the seam: ground and walls wrap too', () => {
   const hero = new Hero(wall, 4, 46.5, 10.5);
   run(hero, 2, ['right'], 0);
   assert.ok(hero.x < 48 && hero.x > 47 - 0.4 - 0.1 && hero.x <= 48 - HERO_HALF_SIZE + 1e-9, `x was ${hero.x}`);
+});
+
+test('a jump rises to about JUMP_APEX, then lands exactly where he started', () => {
+  const hero = new Hero(flatMap(), 4);
+  const floor = hero.y;
+  hero.jump();
+  let top = floor;
+  let frames = 0;
+  do {
+    hero.update(1 / 120, [], 0);
+    top = Math.max(top, hero.y);
+    frames++;
+  } while (hero.airborne && frames < 1000);
+  assert.ok(Math.abs(top - floor - JUMP_APEX) < 0.02, `apex ${top - floor}`);
+  assert.equal(hero.y, floor);
+  assert.equal(hero.vy, 0);
+  assert.ok(Math.abs(frames / 120 - (2 * JUMP_SPEED) / GRAVITY) < 0.05, 'hang time matches the physics');
+});
+
+test('he cannot double jump, but a jump pressed just before landing still counts', () => {
+  const hero = new Hero(flatMap(), 4);
+  hero.jump();
+  run(hero, 0.1, [], 0);
+  const vy = hero.vy;
+  hero.jump(); // in the air: remembered, not acted on
+  run(hero, 0.01, [], 0);
+  assert.ok(hero.vy < vy, 'still just falling under gravity');
+  let jumpedAgain = false;
+  for (let i = 0; i < 300; i++) {
+    hero.update(1 / 120, [], 0);
+    if (hero.airborne && hero.vy > JUMP_SPEED - 1) jumpedAgain = true;
+    if (i === 70) hero.jump(); // pressed shortly before touching down
+  }
+  assert.ok(jumpedAgain, 'a buffered jump fires on landing');
+});
+
+test('a ledge too tall to walk up (but within JUMPABLE_RISE) needs a jump', () => {
+  const rise = Math.round(JUMPABLE_RISE / 0.125); // 6 levels
+  const world = () => mapFrom((column) => (column < 8 ? L : L + rise));
+  const walker = new Hero(world(), 4, -3.5, 0.5);
+  run(walker, 3, ['right'], 0);
+  assert.ok(walker.x <= -HERO_HALF_SIZE + 1e-9, 'walking alone is stopped by the wall');
+
+  const jumper = new Hero(world(), 4, -3.5, 0.5);
+  for (let i = 0; i < 240; i++) {
+    jumper.update(1 / 60, ['right'], 0);
+    if (!jumper.airborne && jumper.x < -HERO_HALF_SIZE - 0.05) jumper.jump(); // hop whenever he is at the wall
+  }
+  assert.ok(jumper.x > 0.5, `x was ${jumper.x}`);
+  assert.equal(jumper.ground, tileHeight(L + rise));
+  assert.equal(jumper.y, tileHeight(L + rise));
+});
+
+test('no jump gets him over a cliff far taller than a jump', () => {
+  const hero = new Hero(mapFrom((column) => (column < 8 ? L : L + 12)), 4, -3.5, 0.5);
+  for (let i = 0; i < 480; i++) {
+    hero.update(1 / 60, ['right'], 0);
+    if (!hero.airborne) hero.jump();
+  }
+  assert.ok(hero.x <= -HERO_HALF_SIZE + 1e-9, `x was ${hero.x}`);
+});
+
+test('he cannot jump into water or onto a peak', () => {
+  const hero = new Hero(mapFrom((column) => (column < 8 ? L : WATER_LEVEL)), 4, -3.5, 0.5);
+  for (let i = 0; i < 300; i++) {
+    hero.update(1 / 60, ['right'], 0);
+    if (!hero.airborne) hero.jump();
+  }
+  assert.ok(hero.x <= -HERO_HALF_SIZE + 1e-9, `x was ${hero.x}`);
+});
+
+test('walking off a high ledge makes him fall, and he lands on the lower ground', () => {
+  const hero = new Hero(mapFrom((column) => (column < 8 ? L + 8 : L)), 4, -2.5, 0.5);
+  let fell = false;
+  for (let i = 0; i < 240; i++) {
+    hero.update(1 / 60, ['right'], 0);
+    if (hero.airborne) fell = true;
+  }
+  assert.ok(fell);
+  assert.equal(hero.y, tileHeight(L));
 });

@@ -26,19 +26,36 @@ export const HERO_HALF_SIZE = 0.4;
 export const HERO_SPEED = 3.2;
 
 /**
- * The tallest single step he can climb, in world units. Taller cliffs block
- * him; he slides along them instead. Falling is always allowed, however far.
- *
- * It is generous on purpose, because the game must never leave a small child
- * stuck in a pit. With water and peaks now off limits, 20 test worlds still
- * had a few pits he could drop into but not climb out of at 0.5 (four levels)
- * or 0.625; at 0.75 (six levels) none did. Written in world units rather than
- * levels so it keeps its meaning if the number of levels changes.
- *
- * PLANNED: a jump mechanic (around M7) is meant to replace this fixed limit.
- * See the roadmap in README.md.
+ * The tallest rise he climbs just by WALKING (a stair, not a wall). Two levels.
+ * Anything taller needs a jump.
  */
-export const MAX_STEP_UP = 0.75;
+export const AUTO_STEP = 0.25;
+
+/**
+ * The tallest rise the WORLD promises he can climb by jumping. It is what the
+ * spawn finder and the collectible placement use to decide which land is
+ * "connected", so every shape can be reached. A jump actually carries him a
+ * little higher than this (see JUMP_APEX), which is the safety margin.
+ *
+ * (M3 to M6 had a fixed step-up limit of 0.75 here instead. The number is the
+ * same, so existing saves and worlds keep working; the mechanism is now a jump.)
+ */
+export const JUMPABLE_RISE = 0.75;
+
+/** Upward speed (world units a second) at the start of a jump. */
+export const JUMP_SPEED = 5.2;
+
+/** Downward pull (units a second, every second). Tuned for a quick, friendly hop. */
+export const GRAVITY = 14;
+
+/** How high a jump reaches: v squared over 2g, about 0.97 (nearly 8 levels). */
+export const JUMP_APEX = (JUMP_SPEED * JUMP_SPEED) / (2 * GRAVITY);
+
+/** A jump pressed this many seconds BEFORE landing still counts (it feels responsive). */
+const JUMP_BUFFER = 0.12;
+
+/** Walking off an edge higher than this starts a fall instead of an eased step down. */
+const FALL_START = 0.3;
 
 /** How eagerly he turns to face a new heading (see approachAngle). */
 const TURN_RATE = 16;
@@ -70,6 +87,12 @@ export class Hero {
   /** The height of the ground he is standing on right now (no easing). */
   ground: number;
 
+  /** Upward speed right now (negative while falling). */
+  vy = 0;
+
+  /** True from the moment he leaves the ground until he lands. */
+  airborne = false;
+
   /**
    * Which way he faces, as a SCREEN heading: degrees clockwise from up the
    * screen, so 0 faces away from the camera and 180 faces the camera. It is a
@@ -92,7 +115,8 @@ export class Hero {
   readonly wrapShift = { x: 0, z: 0 };
 
   private readonly map: TileSource;
-  private readonly angles: number;
+  private angles: number;
+  private jumpBuffered = 0;
 
   /**
    * @param map     the terrain he walks on (a wrapping World, or a bounded map)
@@ -104,11 +128,21 @@ export class Hero {
   constructor(map: TileSource, angles: number, startX?: number, startZ?: number) {
     this.map = map;
     this.angles = angles;
-    const spawn = startX === undefined || startZ === undefined ? findSpawn(map, MAX_STEP_UP, map.origin + map.size / 2 + 0.5, map.origin + map.size / 2 + 0.5) : null;
+    const spawn = startX === undefined || startZ === undefined ? findSpawn(map, JUMPABLE_RISE, map.origin + map.size / 2 + 0.5, map.origin + map.size / 2 + 0.5) : null;
     this.x = startX ?? spawn?.x ?? map.origin + map.size / 2 + 0.5;
     this.z = startZ ?? spawn?.z ?? map.origin + map.size / 2 + 0.5;
     this.ground = groundUnder(map, this.x, this.z, HERO_HALF_SIZE);
     this.y = this.ground;
+  }
+
+  /** Change how many headings he can walk in (when he levels up or drops back). */
+  setAngles(angles: number): void {
+    this.angles = angles;
+  }
+
+  /** The jump button: remembered for a moment, so pressing just before landing works. */
+  jump(): void {
+    this.jumpBuffered = JUMP_BUFFER;
   }
 
   /**
@@ -139,16 +173,44 @@ export class Hero {
 
     this.walkBlend = approach(this.walkBlend, heading === null ? 0 : 1, BOB_BLEND_RATE, dt);
 
-    // Follow the ground. Easing the height makes a step up or down a quick
-    // hop instead of an instant teleport; snapping when very close makes sure
-    // he comes to rest exactly on the surface.
+    // Jumping. A jump pressed while standing (or just before landing) launches him.
+    this.jumpBuffered = Math.max(0, this.jumpBuffered - dt);
+    if (this.jumpBuffered > 0 && !this.airborne) {
+      this.airborne = true;
+      this.vy = JUMP_SPEED;
+      this.jumpBuffered = 0;
+    }
+
     this.ground = groundUnder(this.map, this.x, this.z, HERO_HALF_SIZE);
-    this.y = approach(this.y, this.ground, HEIGHT_RATE, dt);
-    // On a climb the easing can lag a whole step behind the ground, which
-    // would bury his feet inside the block. Never let him sink more than a
-    // little: the climb then looks like a quick hop up rather than a wade.
-    this.y = Math.max(this.y, this.ground - MAX_SINK);
-    if (Math.abs(this.y - this.ground) < 0.002) this.y = this.ground;
+
+    if (!this.airborne && this.y - this.ground > FALL_START) {
+      this.airborne = true; // walked off a ledge: fall
+      this.vy = 0;
+    }
+
+    if (this.airborne) {
+      // Plain physics, with the exact formula for a constant pull (height gains
+      // v*t - g*t*t/2), so a jump is the same height at any frame rate.
+      this.y += this.vy * dt - 0.5 * GRAVITY * dt * dt;
+      this.vy -= GRAVITY * dt;
+      if (this.y <= this.ground) {
+        // Landed (or the ground rose to meet him as he moved onto a ledge).
+        this.y = this.ground;
+        if (this.vy < 0) {
+          this.vy = 0;
+          this.airborne = false;
+        }
+      }
+    } else {
+      // Follow the ground. Easing the height makes a small step up or down a
+      // quick hop instead of an instant teleport; snapping when very close
+      // makes sure he comes to rest exactly on the surface. On a climb the
+      // easing can lag a whole step behind, which would bury his feet in the
+      // block, so he never sinks more than a little.
+      this.y = approach(this.y, this.ground, HEIGHT_RATE, dt);
+      this.y = Math.max(this.y, this.ground - MAX_SINK);
+      if (Math.abs(this.y - this.ground) < 0.002) this.y = this.ground;
+    }
   }
 
   /**
@@ -181,10 +243,13 @@ export class Hero {
     // Water and snow-capped peaks are off limits: he may not overlap one.
     if (footprintTouchesForbidden(this.map, nextX, nextZ, HERO_HALF_SIZE)) return false;
 
-    // Step-up rule: the ground at the new spot may be at most MAX_STEP_UP
-    // above the ground here. (The tiny extra absorbs floating point error.)
-    const rise = groundUnder(this.map, nextX, nextZ, HERO_HALF_SIZE) - this.ground;
-    if (rise > MAX_STEP_UP + 1e-9) return false;
+    // Step-up rule: the ground at the new spot may be at most AUTO_STEP above
+    // his FEET. On the ground that is a stair; in the air his feet are higher,
+    // so a jump lets him land on a ledge. (The tiny extra absorbs floating
+    // point error.) He measures from the ground, not his easing height, when
+    // standing, so a quick run up a staircase is not held back by the easing.
+    const rise = groundUnder(this.map, nextX, nextZ, HERO_HALF_SIZE) - (this.airborne ? this.y : this.ground);
+    if (rise > AUTO_STEP + 1e-9) return false;
 
     this.x = nextX;
     this.z = nextZ;

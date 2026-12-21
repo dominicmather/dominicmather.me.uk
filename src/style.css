@@ -21,6 +21,7 @@ body {
   --button-fill: rgba(5, 7, 13, 0.55);
   --button-pressed: rgba(0, 229, 255, 0.35);
   --hud-text: #e8fbff;
+  --hud-track: rgba(232, 251, 255, 0.25);
   --hud-accent: #ffd21f;
 }
 
@@ -30,6 +31,7 @@ body {
   --button-fill: rgba(255, 255, 255, 0.6);
   --button-pressed: rgba(35, 64, 107, 0.3);
   --hud-text: #23406b;
+  --hud-track: rgba(35, 64, 107, 0.2);
   --hud-accent: #ff8a00;
 }
 
@@ -51,12 +53,10 @@ canvas {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
   left: calc(14px + env(safe-area-inset-left));
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 4px 14px;
+  min-width: 150px;
+  padding: 6px 14px 8px;
   border: 2px solid var(--button-line);
-  border-radius: 999px;
+  border-radius: 22px;
   background: var(--button-fill);
   color: var(--hud-text);
   font: bold 22px system-ui, sans-serif;
@@ -66,16 +66,53 @@ canvas {
   -webkit-user-select: none;
 }
 
+.hud-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
 .hud-icon {
   color: var(--hud-accent);
 }
 
-/* A short, gentle swell when bits are gained. */
-.hud-pulse {
-  animation: hud-pulse 0.4s ease-out;
+.hud-level {
+  margin-left: auto;
+  font-size: 14px;
+  opacity: 0.85;
 }
 
-@keyframes hud-pulse {
+/* The meter: how far to the next level. */
+.hud-track {
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--hud-track);
+  overflow: hidden;
+}
+
+.hud-fill {
+  height: 100%;
+  background: var(--hud-accent);
+  transform-origin: left;
+  transition: transform 0.4s ease-out;
+}
+
+/* A short, gentle swell when bits are gained or a level is reached. */
+.hud-fx-gain {
+  animation: hud-swell 0.4s ease-out;
+}
+
+.hud-fx-level {
+  animation: hud-swell 0.7s ease-out;
+}
+
+/* A setback: a soft dip in brightness. No red, no shaking. */
+.hud-fx-loss {
+  animation: hud-dim 0.6s ease-out;
+}
+
+@keyframes hud-swell {
   0% {
     transform: scale(1);
   }
@@ -87,9 +124,27 @@ canvas {
   }
 }
 
+@keyframes hud-dim {
+  0% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hud-pulse {
+  .hud-fx-gain,
+  .hud-fx-level,
+  .hud-fx-loss {
     animation: none;
+  }
+
+  .hud-fill {
+    transition: none;
   }
 }
 
@@ -180,6 +235,17 @@ canvas {
     width: 44px;
     height: 44px;
     font-size: 22px;
+  }
+
+  /* Jump: a wider button above the A / B pair. */
+  .touch-jump {
+    position: fixed;
+    right: calc(20px + env(safe-area-inset-right));
+    bottom: calc(120px + env(safe-area-inset-bottom));
+    width: 76px;
+    height: 76px;
+    font-size: 15px;
+    letter-spacing: 1px;
   }
 
   /* Stagger the two buttons like a classic pad: B lower-left of A. */

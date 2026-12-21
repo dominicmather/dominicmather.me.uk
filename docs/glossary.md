@@ -102,7 +102,11 @@ Three.js uses radians for every rotation.
 **Static site.** A website that is only files, with no server-side code. GitHub
 Pages hosts these for free.
 
-**Step-up.** The most a walker may climb in one move. Higher than that and the block is a wall; lower and he simply walks up it.
+**Step-up.** The most a walker may climb in one move (`AUTO_STEP`, two levels). Higher than that and the block is a wall unless he jumps; lower and he simply walks up it.
+
+**Hysteresis.** Making a switch happen at a different point going up than going down (a thermostat on at 18, off at 20), so it does not flicker at the boundary. Our level drop lines are lower than the level up lines.
+
+**Particle system.** Many tiny things (dots) each with a position, speed and life, moved a little every frame. Used for the level-up confetti.
 
 **Platonic solid.** One of the five shapes whose faces are all the same regular polygon: tetrahedron (4 faces), cube (6), octahedron (8), dodecahedron (12), icosahedron (20). In the game each is worth its face count in bits.
 
