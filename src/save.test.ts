@@ -5,7 +5,7 @@ import { clearGame, decodeSave, encodeSave, loadGame, saveGame, saveKey, type Sa
 import type { TextStore } from './themeStore.ts';
 
 const shape = { seed: 42, size: 192, chunksPerSide: 8 };
-const good: SaveData = { version: 1, bits: 30, collected: [5, 900], hero: { x: 10.5, z: 100.5 } };
+const good: SaveData = { version: 1, bits: 30, collected: [5, 900], glitches: [7], level: 2, hero: { x: 10.5, z: 100.5 } };
 
 function fakeStore(): TextStore & { data: Record<string, string> } {
   const data: Record<string, string> = {};
@@ -42,6 +42,8 @@ test('anything not a valid save for this world is ignored, never a crash', () =>
     JSON.stringify({ ...good, bits: 1.5 }),
     JSON.stringify({ ...good, collected: [192 * 192] }),
     JSON.stringify({ ...good, collected: 'x' }),
+    JSON.stringify({ ...good, level: 9 }),
+    JSON.stringify({ ...good, glitches: [-1] }),
     JSON.stringify({ ...good, hero: { x: 500, z: 1 } }),
     JSON.stringify({ ...good, hero: null }),
     JSON.stringify({ ...good, hero: { x: 'a', z: 1 } }),
@@ -52,6 +54,11 @@ test('anything not a valid save for this world is ignored, never a crash', () =>
 test('an older save with an inflated list is still accepted (the list is ignored)', () => {
   const data = decodeSave(JSON.stringify({ ...good, inflated: [1, 2, 3] }), shape);
   assert.deepEqual(data, good);
+});
+
+test('a save from before M7 (no level, no glitches) still loads', () => {
+  const old = { version: 1, bits: 12, collected: [3], hero: { x: 1.5, z: 2.5 } };
+  assert.deepEqual(decodeSave(JSON.stringify(old), shape), { ...old, glitches: [] });
 });
 
 test('duplicates in a save are tidied away', () => {

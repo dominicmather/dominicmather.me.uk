@@ -26,6 +26,46 @@ test('the pop lasts POP_SECONDS, then the item is simply gone', () => {
   assert.equal(progress.popAge(99, 10), null);
 });
 
+test('collecting enough bits raises the level, and listeners hear about it', () => {
+  const progress = new Progress();
+  const heard: number[][] = [];
+  progress.onLevel((level, previous) => heard.push([level, previous]));
+  progress.collect(item(1, 12), 0);
+  assert.equal(progress.level, 1);
+  progress.collect(item(2, 12), 0); // 24 bits: level 2 starts at 20
+  assert.equal(progress.level, 2);
+  assert.deepEqual(heard, [[2, 1]]);
+});
+
+test('a glitch costs a third of the purse (at least 6), once, and can drop a level but never below 1', () => {
+  const progress = new Progress();
+  const drained: number[][] = [];
+  progress.onDrain((bits, lost) => drained.push([bits, lost]));
+  progress.restore(30, [], []);
+  assert.equal(progress.level, 2);
+  assert.equal(progress.hitGlitch(5, 0), 10);
+  assert.equal(progress.bits, 20);
+  assert.equal(progress.hitGlitch(5, 1), null, 'used up');
+  assert.equal(progress.hitGlitch(6, 1), 7);
+  assert.equal(progress.bits, 13);
+  assert.equal(progress.level, 1, 'below the drop line of level 2');
+  progress.restore(3, [], []);
+  assert.equal(progress.hitGlitch(7, 0), 3, 'never more than he has');
+  assert.equal(progress.bits, 0);
+  assert.equal(progress.level, 1);
+  assert.equal(progress.hitGlitch(8, 0), 0, 'with an empty purse it is harmless');
+  assert.deepEqual(drained[0], [20, 10]);
+});
+
+test('glitch pop lasts a moment then is gone, and used glitches are remembered', () => {
+  const progress = new Progress();
+  progress.hitGlitch(9, 5);
+  assert.ok(progress.glitchAge(9, 5.1) !== null);
+  assert.equal(progress.glitchAge(9, 6), null);
+  assert.ok(progress.isGlitchHit(9));
+  assert.deepEqual(progress.glitchIds(), [9]);
+});
+
 test('restore loads bits and ids without any pop', () => {
   const progress = new Progress();
   progress.restore(40, [1, 2, 3]);
