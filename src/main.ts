@@ -370,7 +370,7 @@ let showFps: ((dt: number) => void) | null = null;
 if (params.has('fps')) {
   const readout = document.createElement('div');
   readout.style.cssText =
-    'position:fixed;top:150px;left:14px;padding:2px 6px;font:12px monospace;color:#7fffd4;background:#000a;z-index:9;pointer-events:none';
+    'position:fixed;top:116px;left:14px;padding:2px 6px;font:12px monospace;color:#7fffd4;background:#000a;z-index:9;pointer-events:none';
   document.body.appendChild(readout);
   let frames = 0;
   let seconds = 0;
