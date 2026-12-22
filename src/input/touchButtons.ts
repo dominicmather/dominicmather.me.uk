@@ -1,7 +1,8 @@
 // On-screen controls for phones and tablets: a direction pad on the left for
-// walking, and four round buttons on the right in the same plus shape: X (jump)
-// at the top, B (turn left) and A (turn right) either side, and Y (no job yet)
-// at the bottom.
+// walking, and four round coloured buttons on the right in the same plus shape,
+// laid out like a classic console pad: Y (yellow, no job yet) at the top, X
+// (blue, jump) on the left, B (red, turn view left) on the right and A (green,
+// turn view right) at the bottom. Where each sits is set in style.css.
 //
 // These are ordinary HTML <button> elements floating over the canvas. They are
 // created for every device but only SHOWN on touch screens: the CSS rule
@@ -35,10 +36,10 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
   pad.className = 'touch-pad';
 
   pad.append(
+    makeButton('Y', 'No job yet', input),
     makeButton('X', 'Jump', input),
     makeButton('B', 'Turn view left', input),
     makeButton('A', 'Turn view right', input),
-    makeButton('Y', 'No job yet', input),
   );
   container.appendChild(pad);
 

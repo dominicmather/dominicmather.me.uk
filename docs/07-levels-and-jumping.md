@@ -75,8 +75,9 @@ work); level is saved because with hysteresis the same bits can mean two levels.
 
 ## The touch pad
 
-The right-hand buttons copy the walking pad's plus shape: X (jump) on top, B
-(turn view left) and A (turn right) either side, Y (no job yet) below. All eight
+The right-hand buttons copy the walking pad's plus shape, laid out like a
+classic console pad: Y (yellow, no job yet) on top, X (blue, jump) left, B (red,
+turn view left) right and A (green, turn view right) below. All eight
 buttons share one size, `--pad-size`, which shrinks on narrow phones so the two
 pads never touch (44 pixels at 320 wide).
 
