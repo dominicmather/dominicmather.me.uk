@@ -7,7 +7,7 @@ bits (and so a level) away, gently.
 **Done when:** levels change smoothly and never fail. Checked in a headless
 browser: 20, 60 and 140 bits reach levels 2, 3 and 4 and each turns the view in
 smaller steps (90, 45, 22.5 degrees, then free); the body morphs; Space and the
-JUMP button jump about 0.97 and land exactly; a glitch costs a third of the
+X button jump about 0.97 and land exactly; a glitch costs a third of the
 purse once; repeated setbacks never take him below level 1 or below 0 bits;
 reload restores bits, level and used-up glitches.
 
@@ -37,7 +37,7 @@ The fixed step limit (he could simply walk up 0.75) is gone:
 - `AUTO_STEP` 0.25 (2 levels): the stairs he can walk up.
 - Jump: speed `JUMP_SPEED` 5.2, gravity `GRAVITY` 14, so he rises
   `v squared / 2g` = about 0.97 (nearly 8 levels), hanging in the air for about
-  0.74 s. Press Space or the JUMP button.
+  0.74 s. Press Space (or X), or the X button on a touch screen.
 - `JUMPABLE_RISE` 0.75: the rise the WORLD promises is climbable. Spawn finding
   and collectible placement use it, so every shape stays reachable (the number
   is unchanged from M3 to M6, so saves keep working).
@@ -69,9 +69,17 @@ gone for good. Jump over them! The HUD dims softly rather than flashing red.
 
 ## HUD and saving
 
-The top-left HUD shows bits, `Lv N` and a thin meter to the next level. The
+The top-left HUD shows the bits in a pill and, centred below it, a circle with the level number. A ring round the circle fills clockwise (an SVG circle drawn with `stroke-dasharray` and `stroke-dashoffset`); a full turn completes the level. The
 save gains `level` and `glitches` (both optional on load, so M6 saves still
 work); level is saved because with hysteresis the same bits can mean two levels.
+
+## The touch pad
+
+The right-hand buttons copy the walking pad's plus shape, laid out like a
+classic console pad: Y (yellow, no job yet) on top, X (blue, jump) left, B (red,
+turn view left) right and A (green, turn view right) below. All eight
+buttons share one size, `--pad-size`, which shrinks on narrow phones so the two
+pads never touch (44 pixels at 320 wide).
 
 ## Experiments to try
 
