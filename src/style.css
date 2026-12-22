@@ -64,7 +64,6 @@ canvas {
   left: calc(14px + env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
-  align-items: center; /* the level circle sits centred under the purse */
   gap: 6px;
   color: var(--hud-text);
   font: bold 22px system-ui, sans-serif;
@@ -74,28 +73,12 @@ canvas {
   -webkit-user-select: none;
 }
 
-/* The purse: a pill with the bits. */
-.hud-purse {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 96px;
-  padding: 4px 16px;
-  border: 2px solid var(--button-line);
-  border-radius: 999px;
-  background: var(--button-fill);
-}
-
-.hud-icon {
-  color: var(--hud-accent);
-}
-
-/* The level: a disc with the number, and a ring round the outside (the SVG
-   fills the 64 pixel box; the disc is 48 wide, centred inside it). */
+/* The level circle: the SVG ring fills the box; the disc is centred inside it
+   and holds the level number (big) with the bits under it (small). */
 .hud-ring {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 92px;
+  height: 92px;
 }
 
 .hud-ring svg {
@@ -120,16 +103,36 @@ canvas {
   transition: stroke-dashoffset 0.4s ease-out;
 }
 
-.hud-level {
+.hud-disc {
   position: absolute;
-  inset: 8px;
+  inset: 12%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   border: 2px solid var(--button-line);
   border-radius: 50%;
   background: var(--button-fill);
-  font-size: 22px;
+}
+
+.hud-level {
+  font-size: 28px;
+  line-height: 1;
+}
+
+/* The purse: smaller than the level number, and below it. */
+.hud-purse {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.hud-icon {
+  color: var(--hud-accent);
+  font-size: 11px;
 }
 
 /* A short, gentle swell when bits are gained or a level is reached. */

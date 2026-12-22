@@ -24,7 +24,7 @@ hero, M4 the wrapping world, M5 the themes and M6 the collectibles.
 | Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
 | A          | E                    | round green **A** button, bottom | Swing the view to the right |
 | B          | Q                    | round red **B** button, right | Swing the view to the left  |
-| X          | Space or X           | round blue **X** button, left| Jump (about 8 levels high) |
+| X          | X                    | round blue **X** button, left| Jump (about 8 levels high) |
 | Y          | (none)               | round yellow **Y** button, top | Nothing yet            |
 | Select     | Shift    | small half-moon button, top right | Switch between night and day |
 | Start      | Enter    | (later)             | Pause, later               |

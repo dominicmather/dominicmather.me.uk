@@ -1,12 +1,13 @@
-// The HUD ("heads-up display"): the purse and level in the top-left corner.
+// The HUD ("heads-up display"): one circle in the top-left corner.
 //
 // Plain HTML laid over the canvas rather than something drawn in 3D: text is
 // crisp at any size, free to style with CSS (so it follows the theme), and
 // readable by screen readers.
 //
-// It shows the bits held in a pill, and below it, centred, a circle holding
-// his level number with a ring round the outside that fills clockwise as he
-// nears the next level (a full turn completes the level). Gains give a small swell; setbacks a gentle dim (never red).
+// The circle holds his level number in large type, with the bits in his purse
+// below it in smaller type, and a ring round the outside that fills clockwise
+// as he nears the next level (a full turn completes the level). Gains give a
+// small swell; setbacks a gentle dim (never red).
 
 export interface HudState {
   readonly bits: number;
@@ -20,7 +21,7 @@ export interface Hud {
   set(state: HudState, effect?: 'gain' | 'loss' | 'level'): void;
 }
 
-/** Ring geometry (SVG units). The circle is 64 wide; the ring sits just outside the 48 wide disc. */
+/** Ring geometry (SVG units). The SVG is drawn 64 wide (CSS scales it up); the ring sits just outside the disc. */
 const RING_RADIUS = 29;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
@@ -31,17 +32,6 @@ export function addHud(parent: HTMLElement): Hud {
   box.className = 'hud';
   box.setAttribute('role', 'status');
   box.setAttribute('aria-label', 'Bits collected and level');
-
-  // The purse: a pill with a diamond and the bits.
-  const purse = document.createElement('div');
-  purse.className = 'hud-purse';
-  const icon = document.createElement('span');
-  icon.className = 'hud-icon';
-  icon.textContent = '◆';
-  icon.setAttribute('aria-hidden', 'true');
-  const value = document.createElement('span');
-  value.className = 'hud-value';
-  purse.append(icon, value);
 
   // The level: a disc with the number, and an SVG ring round it. A circle's
   // outline can be drawn as a dash pattern: "stroke-dasharray" says how long
@@ -65,11 +55,24 @@ export function addHud(parent: HTMLElement): Hud {
   const fill = makeCircle('hud-ring-fill');
   fill.setAttribute('stroke-dasharray', String(RING_LENGTH));
   svg.append(track, fill);
+  const disc = document.createElement('div');
+  disc.className = 'hud-disc';
   const level = document.createElement('div');
   level.className = 'hud-level';
-  ring.append(svg, level);
+  // The purse: a small diamond and the bits, under the level number.
+  const purse = document.createElement('div');
+  purse.className = 'hud-purse';
+  const icon = document.createElement('span');
+  icon.className = 'hud-icon';
+  icon.textContent = '◆';
+  icon.setAttribute('aria-hidden', 'true');
+  const value = document.createElement('span');
+  value.className = 'hud-value';
+  purse.append(icon, value);
+  disc.append(level, purse);
+  ring.append(svg, disc);
 
-  box.append(purse, ring);
+  box.append(ring);
   parent.appendChild(box);
 
   const effects = ['hud-fx-gain', 'hud-fx-loss', 'hud-fx-level'];
@@ -78,7 +81,7 @@ export function addHud(parent: HTMLElement): Hud {
     set(state, effect): void {
       value.textContent = String(state.bits);
       level.textContent = String(state.level);
-      ring.setAttribute('aria-label', `Level ${state.level}`);
+      ring.setAttribute('aria-label', `Level ${state.level}, ${state.bits} bits`);
       const fraction = Math.min(1, Math.max(0, state.fraction));
       fill.setAttribute('stroke-dashoffset', String(RING_LENGTH * (1 - fraction)));
       if (!effect) return;
