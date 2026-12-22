@@ -3,19 +3,24 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M7, "Levels". A small pink tetrahedron walks and jumps round a
+**Status:** M8, "Body evolution". A small pink tetrahedron walks and jumps round a
 big wrapping world of blocky hills, valleys, rippling water and snowy peaks
 built from a seed (the same seed always makes the same land), in a dark glowing
 "Grid night" look or a bright "Toy-box day" look. Spinning Platonic solids
 are worth their face count in bits; collecting one adds to a purse, and
 progress is saved. Bits are also his level: reaching 20, 60 and 140 bits turns
 him into a cube, a tesseract (a cube in a cube) and a sphere, and makes walking
-and turning the view finer (4, 8, 16 directions, then free). Friendly flickering
-glitches cost a third of the purse if touched (jump over them!), which can drop
-him back a level, but never below level 1. The camera follows him and you turn
-the view in steps. M0 ("Hello cube")
+and turning the view finer (4, 8, 16 directions, then free). Eleven levels in
+all: on up through an octahedron, dodecahedron and icosahedron, a sphere again,
+a figure with a spinning octahedron head, and finally a full figure with legs,
+shoulders, hands and a head. Friendly flickering glitches cost a third of the
+purse if touched (jump over them!), which can drop him back a level, but never
+below level 1 (once he has reached level 9, never below level 8). From level 6
+the Select button also offers modes that follow or oppose the real day and
+night. The camera follows him and you turn the view in steps. M0 ("Hello cube")
 proved the build and deploy chain, M1 added the camera, M2 the terrain, M3 the
-hero, M4 the wrapping world, M5 the themes and M6 the collectibles.
+hero, M4 the wrapping world, M5 the themes, M6 the collectibles and M7 the
+levels.
 
 ## Controls
 
@@ -26,7 +31,7 @@ hero, M4 the wrapping world, M5 the themes and M6 the collectibles.
 | B          | Q                    | round red **B** button, right | Swing the view to the left  |
 | X          | X                    | round blue **X** button, left| Jump (about 8 levels high) |
 | Y          | (none)               | round yellow **Y** button, top | Nothing yet            |
-| Select     | Shift    | small half-moon button, top right | Switch between night and day |
+| Select     | Shift    | small half-moon button, top right | Switch night / day (from level 6 also follow / oppose the clock) |
 | Start      | Enter    | (later)             | Pause, later               |
 
 Water (the lowest level) and snow-capped peaks (the highest) are off limits, the
@@ -132,6 +137,9 @@ words, with experiments to try.
 - [`docs/07-levels-and-jumping.md`](docs/07-levels-and-jumping.md): levels
   with hysteresis, a jump with real physics, morphing the hero, particles and
   friendly setbacks.
+- [`docs/08-body-evolution.md`](docs/08-body-evolution.md): standing solids on
+  a face, finding eyes with a ray, parts hung from pivots, the level 8 floor,
+  and day and night modes that follow the clock.
 - [`docs/06-collect.md`](docs/06-collect.md): hash-placed collectibles, the
   purse, and saving to `localStorage`.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
@@ -149,7 +157,7 @@ words, with experiments to try.
 | M5 | Grid night / toy-box day   | Light and dark themes (done)                      |
 | M6 | Collect                    | Platonic-solid collectibles, bits, saving (done)  |
 | M7 | Levels                     | Direction levels, hero shapes, jump, setbacks (done) |
-| M8 | Body evolution             | The hero's shapes and levels                      |
+| M8 | Body evolution             | Levels 5 to 11, the figure, clock theme modes (done) |
 | M9 | Customise                  | The machine, colours, gradients, shapes           |
 | M10| Sound and polish           | Music, effects, big touch controls                |
 

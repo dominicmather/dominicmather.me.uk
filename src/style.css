@@ -283,6 +283,31 @@ canvas {
     font-size: 22px;
   }
 
+  /* A tiny badge on Select shows the clock modes (level 6 and up): a circling
+     arrow for "follow the day and night", crossing arrows for "oppose it". */
+  html[data-mode='follow'] .touch-select::after,
+  html[data-mode='oppose'] .touch-select::after {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--hud-accent);
+    color: #10202b;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  html[data-mode='follow'] .touch-select::after {
+    content: '\21BB';
+  }
+
+  html[data-mode='oppose'] .touch-select::after {
+    content: '\21C4';
+  }
+
   /* The four pad buttons sit on the same 3 x 3 grid as the walking pad, in
      the classic console arrangement: Y top, X left, B right, A bottom. Each
      has its own colour (--pad-colour) for its outline and letter. */
