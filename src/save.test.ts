@@ -42,7 +42,9 @@ test('anything not a valid save for this world is ignored, never a crash', () =>
     JSON.stringify({ ...good, bits: 1.5 }),
     JSON.stringify({ ...good, collected: [192 * 192] }),
     JSON.stringify({ ...good, collected: 'x' }),
-    JSON.stringify({ ...good, level: 9 }),
+    JSON.stringify({ ...good, level: 12 }),
+    JSON.stringify({ ...good, highest: 0 }),
+    JSON.stringify({ ...good, highest: 'x' }),
     JSON.stringify({ ...good, glitches: [-1] }),
     JSON.stringify({ ...good, hero: { x: 500, z: 1 } }),
     JSON.stringify({ ...good, hero: null }),
@@ -91,4 +93,10 @@ test('blocked storage is harmless', () => {
   saveGame(broken, shape, good);
   clearGame(broken, shape);
   assert.equal(loadGame(null, shape), null);
+});
+
+test('the highest level reached round-trips, and saves without it still load', () => {
+  const withHighest: SaveData = { ...good, level: 8, highest: 10 };
+  assert.deepEqual(decodeSave(encodeSave(withHighest), shape), withHighest);
+  assert.equal(decodeSave(encodeSave(good), shape)?.highest, undefined);
 });

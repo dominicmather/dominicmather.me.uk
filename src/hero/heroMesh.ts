@@ -6,6 +6,14 @@
 //   level 3  tesseract    16 corners  a cube inside a cube, joined corner to
 //                                     corner (how a 4D hypercube looks flattened)
 //   level 4  sphere
+//   level 5  octahedron   (8 triangle faces)
+//   level 6  dodecahedron (12 pentagon faces)
+//   level 7  icosahedron  (20 triangle faces)
+//   level 8  sphere
+//   level 9  an octahedron HEAD spinning round the vertical axis, on a dodecahedron body
+//   level 10 the full figure: icosahedron body, two legs of two cubes each,
+//            octahedron shoulders, cube hands and a sphere head
+//   level 11 free play: the same figure
 //
 // The corner counts are 2 to the power of the "bits" of direction he has
 // earned: 4, 8, 16, then no limit at all.
@@ -18,19 +26,25 @@ import {
   BufferGeometry,
   BoxGeometry,
   CircleGeometry,
+  DodecahedronGeometry,
   EdgesGeometry,
   Float32BufferAttribute,
   Group,
+  IcosahedronGeometry,
   LineBasicMaterial,
   LineSegments,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  OctahedronGeometry,
+  Quaternion,
+  Raycaster,
   SphereGeometry,
   Vector3,
 } from 'three';
 
+import { MAX_LEVEL } from '../levels.ts';
 import type { Theme } from '../theme.ts';
 import { Hero, JUMP_SPEED } from './hero.ts';
 import { facingRotationY } from './direction.ts';
@@ -214,21 +228,121 @@ export function buildHeroMesh(theme: Theme): HeroView {
     addEye(sphere, direction.clone().multiplyScalar(RADIUS).setY(RADIUS + direction.y * RADIUS), direction);
   }
 
+  // --- Levels 5 to 7: the other three Platonic solids -----------------------
+  // Each stands on a face. Their eyes are found by firing a ray at the front
+  // (frontSurface above) so they sit on the surface whatever the shape.
+  const makePolyhedron = (geometry: BufferGeometry, eyeHeight: number, eyeSpread: number, size: number): Group => {
+    const form = new Group();
+    const mesh = new Mesh(restOnFace(geometry), bodyMaterial);
+    form.add(mesh, new LineSegments(new EdgesGeometry(mesh.geometry, 1), edgeMaterial));
+    for (const x of [-eyeSpread, eyeSpread]) {
+      const spot = frontSurface(mesh, x, eyeHeight);
+      if (spot) addEye(form, spot.point, spot.normal, size);
+    }
+    return form;
+  };
+  const octahedron = makePolyhedron(new OctahedronGeometry(0.5), 0.45, 0.13, 0.9);
+  const dodecahedron = makePolyhedron(new DodecahedronGeometry(0.46), 0.6, 0.15, 0.9);
+  const icosahedron = makePolyhedron(new IcosahedronGeometry(0.46), 0.6, 0.15, 0.9);
+
+  // --- Level 8: the sphere again --------------------------------------------
+  // A fresh copy (not the level 4 group) so each form is its own object.
+  const sphereAgain = new Group();
+  const sphereAgainMesh = new Mesh(new SphereGeometry(RADIUS, 28, 20), bodyMaterial);
+  sphereAgainMesh.position.y = RADIUS;
+  sphereAgain.add(sphereAgainMesh);
+  for (const turn of [-0.42, 0.42]) {
+    const direction = new Vector3(Math.sin(turn), 0.18, Math.cos(turn)).normalize();
+    addEye(sphereAgain, direction.clone().multiplyScalar(RADIUS).setY(RADIUS + direction.y * RADIUS), direction);
+  }
+
+  // --- Level 9: a spinning octahedron head on a dodecahedron body -----------
+  // The head turns round the vertical axis all the time (see `sync`). Eyes
+  // would spin out of sight, so they stay on the body, which keeps facing the
+  // way he walks.
+  const spinner = new Group();
+  const spinnerBody = makePolyhedron(new DodecahedronGeometry(0.4), 0.52, 0.13, 0.8);
+  const spinnerHeadSpin = new Group(); // the part that turns
+  const spinnerHead = solid(new OctahedronGeometry(0.2), bodyMaterial, edgeMaterial);
+  spinnerHead.position.y = 0.88;
+  spinnerHeadSpin.add(spinnerHead);
+  spinner.add(spinnerBody, spinnerHeadSpin);
+
+  // --- Levels 10 and 11: the full figure ------------------------------------
+  // Built from the same solids: icosahedron body, octahedron shoulders, cube
+  // hands, a sphere head, and legs of two cubes each. Arms and legs hang from
+  // pivot groups at the shoulder and hip, so rotating a pivot swings the whole
+  // limb (a "scene graph" at work: children move with their parent).
+  const figure = new Group();
+  const CUBE = 0.2;
+  const HIP = CUBE * 2; // legs are two cubes tall
+  const figureBodyGeometry = restOnFace(new IcosahedronGeometry(0.36));
+  const figureBody = solid(figureBodyGeometry, bodyMaterial, edgeMaterial);
+  figureBody.position.y = HIP;
+  figure.add(figureBody);
+  const figureTop = HIP + (figureBodyGeometry.boundingBox?.max.y ?? 0.7);
+  const makeLimb = (x: number, y: number, parts: Array<[BufferGeometry, number]>): Group => {
+    const pivot = new Group();
+    pivot.position.set(x, y, 0);
+    for (const [geometry, down] of parts) {
+      const part = solid(geometry, bodyMaterial, edgeMaterial);
+      part.position.y = -down;
+      pivot.add(part);
+    }
+    return pivot;
+  };
+  const cubeGeometry2 = new BoxGeometry(CUBE, CUBE, CUBE);
+  const legLeft = makeLimb(-0.14, HIP, [[cubeGeometry2, CUBE / 2], [cubeGeometry2, CUBE * 1.5]]);
+  const legRight = makeLimb(0.14, HIP, [[cubeGeometry2, CUBE / 2], [cubeGeometry2, CUBE * 1.5]]);
+  const shoulderY = figureTop - 0.2;
+  const shoulderGeometry = new OctahedronGeometry(0.1);
+  const handGeometry = new BoxGeometry(0.13, 0.13, 0.13);
+  const armLeft = makeLimb(-0.42, shoulderY, [[shoulderGeometry, 0], [handGeometry, 0.3]]);
+  const armRight = makeLimb(0.42, shoulderY, [[shoulderGeometry, 0], [handGeometry, 0.3]]);
+  const HEAD_RADIUS = 0.17;
+  const headMesh = new Mesh(new SphereGeometry(HEAD_RADIUS, 20, 14), bodyMaterial);
+  headMesh.position.y = figureTop + HEAD_RADIUS * 0.7;
+  const head = new Group();
+  head.add(headMesh);
+  for (const x of [-0.07, 0.07]) {
+    const direction = new Vector3(x / HEAD_RADIUS, 0.12, 1).normalize();
+    addEye(head, direction.clone().multiplyScalar(HEAD_RADIUS).add(headMesh.position), direction, 0.7);
+  }
+  figure.add(legLeft, legRight, armLeft, armRight, head);
+  // Which limbs swing as he walks (`sync` reads this).
+  const limbs = { legLeft, legRight, armLeft, armRight };
+
   // The forms by level (index = level). Only the current one is visible.
-  const forms: Array<Group | undefined> = [undefined, tetrahedron, cube, tesseract, sphere];
+  // Level 11 (free play) wears the same figure as level 10 for now.
+  const forms: Array<Group | undefined> = [
+    undefined,
+    tetrahedron,
+    cube,
+    tesseract,
+    sphere,
+    octahedron,
+    dodecahedron,
+    icosahedron,
+    sphereAgain,
+    spinner,
+    figure,
+    figure,
+  ];
   const body = new Group();
-  for (const form of forms) if (form) body.add(form);
+  for (const form of new Set(forms)) if (form) body.add(form);
 
   let current = 1;
   let leaving: Group | null = null;
   let morphTime = MORPH_SECONDS; // MORPH_SECONDS means "not morphing"
   const show = (level: number): void => {
-    forms.forEach((form, i) => {
+    // Compare the forms themselves, not their positions in the list, because
+    // levels 10 and 11 share one figure.
+    for (const form of forms) {
       if (form) {
-        form.visible = i === level;
+        form.visible = form === forms[level];
         form.scale.setScalar(1);
       }
-    });
+    }
   };
   show(1);
 
@@ -249,8 +363,12 @@ export function buildHeroMesh(theme: Theme): HeroView {
     root,
 
     setLevel(level, animate) {
-      const next = Math.min(4, Math.max(1, Math.round(level)));
+      const next = Math.min(MAX_LEVEL, Math.max(1, Math.round(level)));
       if (next === current) return;
+      if (forms[next] === forms[current]) {
+        current = next; // level 10 to 11: same body, nothing to morph
+        return;
+      }
       if (!animate) {
         current = next;
         leaving = null;
@@ -286,6 +404,16 @@ export function buildHeroMesh(theme: Theme): HeroView {
         if (morphTime >= MORPH_SECONDS) show(current);
       }
 
+      // The level 9 head spins all the time; at level 10 and 11 the limbs
+      // swing as he walks (legs against arms, left against right, like a real
+      // stride), fading in and out with walkBlend.
+      spinnerHeadSpin.rotation.y += dt * 3;
+      const swing = Math.sin(hero.walkPhase) * 0.7 * hero.walkBlend;
+      limbs.legLeft.rotation.x = swing;
+      limbs.legRight.rotation.x = -swing;
+      limbs.armLeft.rotation.x = -swing;
+      limbs.armRight.rotation.x = swing;
+
       // Walking hop: |sin| gives a bounce that touches zero at each footfall,
       // and the blend fades the hop in and out as he starts and stops.
       const hop = Math.abs(Math.sin(hero.walkPhase)) * HOP_HEIGHT * hero.walkBlend;
@@ -320,6 +448,49 @@ export function buildHeroMesh(theme: Theme): HeroView {
       return { x: Math.sin(r), z: Math.cos(r) };
     },
   };
+}
+
+/**
+ * Stand a solid on one of its faces. Three.js builds its solids with a corner
+ * pointing up, but a toy sits on a flat face. We find the direction the first
+ * face points, turn the whole shape so that direction points straight DOWN
+ * (the quaternion is just "the turn that takes this direction to that one"),
+ * then lift it so its lowest point touches y = 0.
+ */
+function restOnFace(geometry: BufferGeometry): BufferGeometry {
+  const p = geometry.getAttribute('position');
+  const a = new Vector3().fromBufferAttribute(p, 0);
+  const b = new Vector3().fromBufferAttribute(p, 1);
+  const c = new Vector3().fromBufferAttribute(p, 2);
+  const down = faceNormal(a, b, c).normalize();
+  geometry.applyQuaternion(new Quaternion().setFromUnitVectors(down, new Vector3(0, -1, 0)));
+  geometry.computeBoundingBox();
+  geometry.translate(0, -(geometry.boundingBox?.min.y ?? 0), 0);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** A body part: a mesh plus its outline, both from one geometry. */
+function solid(geometry: BufferGeometry, fill: MeshStandardMaterial, edges: LineBasicMaterial): Group {
+  const part = new Group();
+  part.add(new Mesh(geometry, fill), new LineSegments(new EdgesGeometry(geometry), edges));
+  return part;
+}
+
+const looker = new Raycaster();
+
+/**
+ * Where does the front of a solid sit at a given height and sideways offset?
+ * Fire a ray straight back (towards -z) from in front of the shape, and see
+ * where it first hits. The hit point and the face's normal say where an eye
+ * can sit flat on the surface, whatever the shape.
+ */
+function frontSurface(mesh: Mesh, x: number, y: number): { point: Vector3; normal: Vector3 } | null {
+  mesh.updateWorldMatrix(true, false);
+  looker.set(new Vector3(x, y, 5), new Vector3(0, 0, -1));
+  const hit = looker.intersectObject(mesh, false)[0];
+  if (!hit?.face) return null;
+  return { point: hit.point.clone(), normal: hit.face.normal.clone() };
 }
 
 /** The direction a triangle faces: the cross product of two of its edges. */
