@@ -16,7 +16,7 @@
  *   W A S D or arrow keys   : walk (on a touch screen: the arrow pad)
  *   E (on-screen A button)  : swing the view round to the right
  *   Q (on-screen B button)  : swing the view round to the left
- *   Shift (half-moon button): switch between Grid night and Toy-box day
+ *   Shift (half-moon button): switch night / day (and, from level 6, follow / oppose the clock)
  *
  * M6 adds spinning Platonic-solid collectibles (worth their face count in
  * bits), a bit counter, a purse that keeps them,
@@ -39,7 +39,8 @@
  *                  the hero and the camera share this setting
  *   ?world=8       chunks along each side of the world (5 to 64, default 16);
  *                  a small world is quick to walk all the way round
- *   ?theme=day   start in "day" (or "night"), instead of the remembered choice
+ *   ?theme=day   start in "day" (or night, follow, oppose), instead of the remembered choice
+ *   ?hour=22     pretend the clock says 22:xx (to try follow and oppose)
  *   ?reset         forget the saved game for this world and start again
  *   ?fps           show a frames-per-second readout in the corner
  *   ?debug         expose `window.iso` in the browser console for experiments
@@ -61,8 +62,9 @@ import { buildCelebration } from './fx/celebration.ts';
 import { anglesForLevel, meterFraction } from './levels.ts';
 import { Progress } from './progress.ts';
 import { clearGame, loadGame, saveGame } from './save.ts';
-import { nextTheme, type Theme } from './theme.ts';
-import { browserStore, chooseInitialTheme, rememberTheme } from './themeStore.ts';
+import type { Theme } from './theme.ts';
+import { CLOCK_MODES_LEVEL, nextMode, themeForMode, type ThemeMode } from './themeMode.ts';
+import { browserStore, chooseInitialMode, rememberMode } from './themeStore.ts';
 import { ChunkManager } from './world/chunkManager.ts';
 import { CollectibleField } from './world/collectibles.ts';
 import { GLITCH_HOVER, GlitchField } from './world/glitches.ts';
@@ -142,24 +144,39 @@ container.appendChild(renderer.domElement);
 // --- The pieces ------------------------------------------------------------
 // The whole world's heights (a wrapping torus), built once from the seed.
 const world = new World(seed, worldChunks);
-// Which theme to start in: ?theme=day, else what was chosen last time, else night.
+// --- Saved game (M6) ---------------------------------------------------------
+// Loaded early because which theme modes are unlocked depends on how high he has been.
 const store = browserStore();
-let theme = chooseInitialTheme(params.get('theme'), store);
-document.documentElement.dataset.theme = theme.id; // the on-screen buttons' CSS follows
-
-const { scene, floor, setTheme: setStageTheme } = buildStage(theme);
-
-// --- Saved game, collectibles and the purse (M6) ---------------------------
 const shape = { seed, size: world.size, chunksPerSide: world.chunksPerSide };
 if (params.has('reset')) clearGame(store, shape);
 const saved = loadGame(store, shape);
 
+// --- Theme (M5, with the clock modes of M8) -----------------------------------
+// The MODE is what the player picked (night, day, follow, oppose); the THEME is
+// the look it gives right now. ?theme=day (or night, follow, oppose) starts in a
+// mode, else what was chosen last time, else night. `?hour=22` pretends the
+// clock says 22:xx, to try follow and oppose by day.
+let highestLevel = saved?.highest ?? saved?.level ?? 1;
+const fakeHour = Number(params.get('hour'));
+const clock = (): Date => {
+  const now = new Date();
+  if (params.has('hour') && Number.isFinite(fakeHour)) now.setHours(fakeHour);
+  return now;
+};
+let mode: ThemeMode = chooseInitialMode(params.get('theme'), store, highestLevel >= CLOCK_MODES_LEVEL);
+let theme = themeForMode(mode, clock());
+document.documentElement.dataset.theme = theme.id; // the on-screen buttons' CSS follows
+document.documentElement.dataset.mode = mode;
+
+const { scene, floor, setTheme: setStageTheme } = buildStage(theme);
+
+// --- Collectibles and the purse (M6) ---------------------------------------
 // Collectibles appear only in the biggest walkable region of the FULL world, so
 // every one can be reached on foot. (Computed once: a flood fill of the map.)
 const regions = labelRegions(world, JUMPABLE_RISE);
 const field = new CollectibleField(world, regions ?? { region: new Int32Array(world.size * world.size).fill(-1), best: 0 });
 const progress = new Progress();
-if (saved) progress.restore(saved.bits, saved.collected, saved.glitches, saved.level);
+if (saved) progress.restore(saved.bits, saved.collected, saved.glitches, saved.level, saved.highest);
 
 // How many directions he and the camera allow follows his level (levels.ts);
 // `?angles=` overrides that for experiments.
@@ -218,9 +235,20 @@ function switchTheme(next: Theme): void {
   heroView.setTheme(theme);
   celebration.setTheme(theme);
   chunks.setTheme(theme); // rebuilt in the new colours on the next update()
-  rememberTheme(theme, store);
 }
-input.on('Select', () => switchTheme(nextTheme(theme)));
+input.on('Select', () => {
+  mode = nextMode(mode, highestLevel);
+  document.documentElement.dataset.mode = mode;
+  rememberMode(mode, store);
+  switchTheme(themeForMode(mode, clock()));
+});
+
+// Follow and oppose change the look by themselves as the clock passes the
+// start or end of daytime, so look again every 20 seconds.
+setInterval(() => {
+  const wanted = themeForMode(mode, clock());
+  if (wanted !== theme) switchTheme(wanted);
+}, 20_000);
 
 input.on('A', () => rig.turnAnticlockwise());
 input.on('B', () => rig.turnClockwise());
@@ -241,6 +269,7 @@ progress.onDrain(() => showHud('loss'));
 // A level change: the camera and walking directions follow, the body morphs,
 // and a burst of dots marks it (confetti going up, a soft sigh going down).
 progress.onLevel((level, previous) => {
+  highestLevel = Math.max(highestLevel, progress.highest);
   if (forcedAngles === null) {
     rig.setAngles(anglesForLevel(level));
     hero.setAngles(anglesForLevel(level));
@@ -256,6 +285,7 @@ function save(): void {
     version: 1,
     bits: progress.bits,
     level: progress.level,
+    highest: progress.highest,
     collected: progress.collectedIds(),
     glitches: progress.glitchIds(),
     hero: { x: hero.x, z: hero.z },
@@ -415,6 +445,10 @@ if (params.has('debug')) {
     save,
     scene,
     switchTheme,
+    get mode() {
+      return mode;
+    },
+    clock,
     get theme() {
       return theme;
     },

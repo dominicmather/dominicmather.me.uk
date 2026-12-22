@@ -17,6 +17,9 @@ export class Progress {
   /** His level, from the bits (levels.ts). Never below 1: there is no way to lose. */
   level = 1;
 
+  /** The highest level he has ever reached. From level 9 up, the floor rises to level 8 (levels.ts). */
+  highest = 1;
+
   private readonly collected = new Set<number>();
   private readonly popStarted = new Map<number, number>();
   private readonly glitched = new Set<number>();
@@ -26,9 +29,17 @@ export class Progress {
   private readonly levelListeners: Array<(level: number, previous: number) => void> = [];
 
   /** Start from saved data. `glitches` are the setbacks already used up. */
-  restore(bits: number, ids: Iterable<number>, glitches: Iterable<number> = [], level = 1): void {
+  restore(
+    bits: number,
+    ids: Iterable<number>,
+    glitches: Iterable<number> = [],
+    level = 1,
+    highest = level,
+  ): void {
     this.bits = bits;
-    this.level = levelAfterBits(bits, level);
+    this.highest = Math.max(1, level, highest);
+    this.level = levelAfterBits(bits, level, this.highest);
+    this.highest = Math.max(this.highest, this.level);
     this.collected.clear();
     for (const id of ids) this.collected.add(id);
     this.glitched.clear();
@@ -40,7 +51,8 @@ export class Progress {
   /** Re-work the level after the bits changed, telling listeners if it moved. */
   private refreshLevel(): void {
     const previous = this.level;
-    this.level = levelAfterBits(this.bits, previous);
+    this.level = levelAfterBits(this.bits, previous, this.highest);
+    this.highest = Math.max(this.highest, this.level);
     if (this.level !== previous) for (const listener of this.levelListeners) listener(this.level, previous);
   }
 
