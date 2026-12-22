@@ -224,7 +224,7 @@ input.on('Select', () => switchTheme(nextTheme(theme)));
 
 input.on('A', () => rig.turnAnticlockwise());
 input.on('B', () => rig.turnClockwise());
-input.on('Jump', () => hero.jump());
+input.on('X', () => hero.jump());
 // Walking is not an event but a held state: each frame the loop asks the input
 // layer which directions are down (see update() below).
 // Select (themes, M5) and Start (pause, later) have no job yet.
@@ -370,7 +370,7 @@ let showFps: ((dt: number) => void) | null = null;
 if (params.has('fps')) {
   const readout = document.createElement('div');
   readout.style.cssText =
-    'position:fixed;top:64px;left:14px;padding:2px 6px;font:12px monospace;color:#7fffd4;background:#000a;z-index:9;pointer-events:none';
+    'position:fixed;top:150px;left:14px;padding:2px 6px;font:12px monospace;color:#7fffd4;background:#000a;z-index:9;pointer-events:none';
   document.body.appendChild(readout);
   let frames = 0;
   let seconds = 0;

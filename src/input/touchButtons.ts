@@ -1,5 +1,8 @@
 // On-screen controls for phones and tablets: a direction pad on the left for
-// walking, and round A and B buttons on the right for turning the view.
+// walking, and four round coloured buttons on the right in the same plus shape,
+// laid out like a classic console pad: Y (yellow, no job yet) at the top, X
+// (blue, jump) on the left, B (red, turn view left) on the right and A (green,
+// turn view right) at the bottom. Where each sits is set in style.css.
 //
 // These are ordinary HTML <button> elements floating over the canvas. They are
 // created for every device but only SHOWN on touch screens: the CSS rule
@@ -33,16 +36,12 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
   pad.className = 'touch-pad';
 
   pad.append(
+    makeButton('Y', 'No job yet', input),
+    makeButton('X', 'Jump', input),
     makeButton('B', 'Turn view left', input),
     makeButton('A', 'Turn view right', input),
   );
   container.appendChild(pad);
-
-  // Jump: above the A and B buttons, where the right thumb rests.
-  const jump = makeButton('Jump', 'Jump', input);
-  jump.textContent = 'JUMP';
-  jump.className = 'touch-button touch-jump';
-  container.appendChild(jump);
 
   // Select (switch theme): a small button in the top corner, out of the way of
   // the walking and turning buttons, since it is used far less often.

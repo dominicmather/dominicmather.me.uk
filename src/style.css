@@ -20,6 +20,11 @@ body {
   --button-line: #00e5ff;
   --button-fill: rgba(5, 7, 13, 0.55);
   --button-pressed: rgba(0, 229, 255, 0.35);
+  /* The four pad buttons, in classic console colours. */
+  --pad-y: #ffd21f;
+  --pad-a: #39d96b;
+  --pad-x: #3d8bff;
+  --pad-b: #ff4d5e;
   --hud-text: #e8fbff;
   --hud-track: rgba(232, 251, 255, 0.25);
   --hud-accent: #ffd21f;
@@ -30,6 +35,10 @@ body {
   --button-line: #23406b;
   --button-fill: rgba(255, 255, 255, 0.6);
   --button-pressed: rgba(35, 64, 107, 0.3);
+  --pad-y: #e0a000;
+  --pad-a: #1f9d4a;
+  --pad-x: #1f6fe0;
+  --pad-b: #d93040;
   --hud-text: #23406b;
   --hud-track: rgba(35, 64, 107, 0.2);
   --hud-accent: #ff8a00;
@@ -53,11 +62,10 @@ canvas {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
   left: calc(14px + env(safe-area-inset-left));
-  min-width: 150px;
-  padding: 6px 14px 8px;
-  border: 2px solid var(--button-line);
-  border-radius: 22px;
-  background: var(--button-fill);
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* the level circle sits centred under the purse */
+  gap: 6px;
   color: var(--hud-text);
   font: bold 22px system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -66,36 +74,62 @@ canvas {
   -webkit-user-select: none;
 }
 
-.hud-row {
+/* The purse: a pill with the bits. */
+.hud-purse {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-width: 96px;
+  padding: 4px 16px;
+  border: 2px solid var(--button-line);
+  border-radius: 999px;
+  background: var(--button-fill);
 }
 
 .hud-icon {
   color: var(--hud-accent);
 }
 
+/* The level: a disc with the number, and a ring round the outside (the SVG
+   fills the 64 pixel box; the disc is 48 wide, centred inside it). */
+.hud-ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.hud-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg); /* start the ring at the top and run clockwise */
+}
+
+.hud-ring-track,
+.hud-ring-fill {
+  fill: none;
+  stroke-width: 5;
+}
+
+.hud-ring-track {
+  stroke: var(--hud-track);
+}
+
+.hud-ring-fill {
+  stroke: var(--hud-accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease-out;
+}
+
 .hud-level {
-  margin-left: auto;
-  font-size: 14px;
-  opacity: 0.85;
-}
-
-/* The meter: how far to the next level. */
-.hud-track {
-  height: 6px;
-  margin-top: 6px;
-  border-radius: 3px;
-  background: var(--hud-track);
-  overflow: hidden;
-}
-
-.hud-fill {
-  height: 100%;
-  background: var(--hud-accent);
-  transform-origin: left;
-  transition: transform 0.4s ease-out;
+  position: absolute;
+  inset: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--button-line);
+  border-radius: 50%;
+  background: var(--button-fill);
+  font-size: 22px;
 }
 
 /* A short, gentle swell when bits are gained or a level is reached. */
@@ -143,7 +177,7 @@ canvas {
     animation: none;
   }
 
-  .hud-fill {
+  .hud-ring-fill {
     transition: none;
   }
 }
@@ -158,25 +192,34 @@ canvas {
 
 /* `pointer: coarse` matches devices where the main pointer is a finger. */
 @media (pointer: coarse) {
+  /* Two 3 x 3 pads must fit side by side with a gap, on any phone width:
+     6 buttons + 4px gaps + 14px margins + a 12px space between the pads. */
+  :root {
+    --pad-size: min(56px, calc((100vw - 56px) / 6));
+  }
+
   .touch-pad {
-    display: flex;
-    gap: 12px;
+    /* The same plus shape as the walking pad: X top, B left, A right, Y bottom. */
+    display: grid;
+    grid-template-columns: repeat(3, var(--pad-size));
+    grid-template-rows: repeat(3, var(--pad-size));
+    gap: 4px;
     position: fixed;
 
     /* Keep clear of the rounded corners and home bar on modern phones.
        env(safe-area-inset-*) is the notch/home-bar size, 0 where there is none. */
-    right: calc(20px + env(safe-area-inset-right));
+    right: calc(14px + env(safe-area-inset-right));
     bottom: calc(20px + env(safe-area-inset-bottom));
   }
 
   .touch-button {
-    width: 60px;
-    height: 60px;
+    width: var(--pad-size);
+    height: var(--pad-size);
     border-radius: 50%;
     border: 2px solid var(--button-line);
     background: var(--button-fill);
     color: var(--button-line);
-    font: bold 28px system-ui, sans-serif;
+    font: bold 24px system-ui, sans-serif;
 
     /* Stop the browser selecting text or zooming on a double tap. */
     touch-action: manipulation;
@@ -193,17 +236,17 @@ canvas {
   /* The walking pad: a plus shape on the left, laid out on a 3 x 3 grid. */
   .touch-dpad {
     display: grid;
-    grid-template-columns: repeat(3, 56px);
-    grid-template-rows: repeat(3, 56px);
+    grid-template-columns: repeat(3, var(--pad-size));
+    grid-template-rows: repeat(3, var(--pad-size));
     gap: 4px;
     position: fixed;
-    left: calc(20px + env(safe-area-inset-left));
+    left: calc(14px + env(safe-area-inset-left));
     bottom: calc(20px + env(safe-area-inset-bottom));
   }
 
   .touch-dir {
-    width: 56px;
-    height: 56px;
+    width: var(--pad-size);
+    height: var(--pad-size);
     font-size: 20px;
   }
 
@@ -237,19 +280,45 @@ canvas {
     font-size: 22px;
   }
 
-  /* Jump: a wider button above the A / B pair. */
-  .touch-jump {
-    position: fixed;
-    right: calc(20px + env(safe-area-inset-right));
-    bottom: calc(120px + env(safe-area-inset-bottom));
-    width: 76px;
-    height: 76px;
-    font-size: 15px;
-    letter-spacing: 1px;
+  /* The four pad buttons sit on the same 3 x 3 grid as the walking pad, in
+     the classic console arrangement: Y top, X left, B right, A bottom. Each
+     has its own colour (--pad-colour) for its outline and letter. */
+  .touch-button-y {
+    grid-column: 2;
+    grid-row: 1;
+    --pad-colour: var(--pad-y);
   }
 
-  /* Stagger the two buttons like a classic pad: B lower-left of A. */
+  .touch-button-x {
+    grid-column: 1;
+    grid-row: 2;
+    --pad-colour: var(--pad-x);
+  }
+
   .touch-button-b {
-    margin-top: 28px;
+    grid-column: 3;
+    grid-row: 2;
+    --pad-colour: var(--pad-b);
+  }
+
+  .touch-button-a {
+    grid-column: 2;
+    grid-row: 3;
+    --pad-colour: var(--pad-a);
+  }
+
+  .touch-button-x,
+  .touch-button-y,
+  .touch-button-a,
+  .touch-button-b {
+    border-color: var(--pad-colour);
+    color: var(--pad-colour);
+  }
+
+  .touch-button-x:active,
+  .touch-button-y:active,
+  .touch-button-a:active,
+  .touch-button-b:active {
+    background: color-mix(in srgb, var(--pad-colour) 35%, transparent);
   }
 }
