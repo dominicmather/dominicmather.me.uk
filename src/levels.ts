@@ -8,8 +8,15 @@
 //   level 2   8                               cube         (8 corners)
 //   level 3   16                              tesseract    (16 corners: a cube in a cube)
 //   level 4   free                            sphere
+//   level 5   free                            octahedron   (8 faces)
+//   level 6   free                            dodecahedron (12 faces)
+//   level 7   free                            icosahedron  (20 faces)
+//   level 8   free                            sphere again
+//   level 9   free                            octahedron head spinning on a dodecahedron body
+//   level 10  free                            the full figure: icosahedron body, legs, shoulders, hands, head
+//   level 11  free                            free play: the same figure, and nothing left to climb
 //
-// (Levels 5 and up, the rest of his body evolution, arrive in later milestones.)
+// (The machine that spends bits on colours and shapes arrives in M9.)
 //
 // HYSTERESIS. The bits needed to GO UP a level are a little higher than the
 // bits below which he DROPS a level. A setback that leaves him just under a
@@ -18,18 +25,30 @@
 // (a thermostat that switches the heating on at 18 degrees but off at 20 does
 // the same job). He can never drop below level 1: there is always a floor.
 //
+// THE LEVEL 8 FLOOR. Once he has been to level 9 or higher, the floor rises:
+// from then on a setback that costs him level 9, 10 or 11 sets him down at
+// level 8 (not one level at a time), and never lower. He keeps what he has
+// earned. The highest level he has ever reached is remembered (and saved) so
+// the floor survives a reload.
+//
 // Pure numbers, no graphics, so it is easy to test.
 
-export const MAX_LEVEL = 4;
+export const MAX_LEVEL = 11;
+
+/** The first level that raises the floor: having been here, he never drops below FLOOR_LEVEL again. */
+export const MASTERY_LEVEL = 9;
+
+/** The level a setback sets him down at once he has reached MASTERY_LEVEL. */
+export const FLOOR_LEVEL = 8;
 
 /** Bits needed to reach each level (index = level). Level 1 needs none. */
-export const LEVEL_UP_BITS: readonly number[] = [0, 0, 20, 60, 140];
+export const LEVEL_UP_BITS: readonly number[] = [0, 0, 20, 60, 140, 240, 360, 500, 680, 900, 1150, 1450];
 
 /** Bits below which he drops OUT of each level (index = level). Always lower than the way up. */
-export const LEVEL_DROP_BITS: readonly number[] = [0, 0, 14, 44, 105];
+export const LEVEL_DROP_BITS: readonly number[] = [0, 0, 14, 44, 105, 180, 270, 375, 510, 700, 950, 1200];
 
 /** The view angles and walking headings allowed at each level (0 means free). */
-const ANGLES_FOR_LEVEL: readonly number[] = [4, 4, 8, 16, 0];
+const ANGLES_FOR_LEVEL: readonly number[] = [4, 4, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0];
 
 export function anglesForLevel(level: number): number {
   return ANGLES_FOR_LEVEL[clampLevel(level)] as number;
@@ -39,15 +58,25 @@ export function clampLevel(level: number): number {
   return Math.min(MAX_LEVEL, Math.max(1, Math.round(level)));
 }
 
+/** The lowest level he can fall to, given the highest level he has ever reached. */
+export function floorForHighest(highest: number): number {
+  return highest >= MASTERY_LEVEL ? FLOOR_LEVEL : 1;
+}
+
 /**
- * The level he should be at, given his bits and the level he is at now.
- * Rises while the bits reach the next level's threshold; falls while they are
- * below this level's drop line.
+ * The level he should be at, given his bits, the level he is at now, and the
+ * highest level he has ever reached (default: none yet).
+ *
+ * Rises while the bits reach the next level's threshold. Falls when the bits
+ * are below this level's drop line: one level at a time up to level 8, but
+ * from level 9 or above straight down to level 8. Never below the floor.
  */
-export function levelAfterBits(bits: number, level: number): number {
+export function levelAfterBits(bits: number, level: number, highest = 1): number {
   let current = clampLevel(level);
+  const floor = floorForHighest(Math.max(highest, current));
   while (current < MAX_LEVEL && bits >= (LEVEL_UP_BITS[current + 1] as number)) current++;
-  while (current > 1 && bits < (LEVEL_DROP_BITS[current] as number)) current--;
+  if (current >= MASTERY_LEVEL && bits < (LEVEL_DROP_BITS[current] as number)) current = FLOOR_LEVEL;
+  while (current > floor && bits < (LEVEL_DROP_BITS[current] as number)) current--;
   return current;
 }
 

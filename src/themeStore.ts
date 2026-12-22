@@ -6,7 +6,7 @@
 // browsing, blocked site data, a full disk. So every use is wrapped in
 // try / catch, and the game works perfectly well if it fails.
 
-import { gridNight, type Theme, themeById } from './theme.ts';
+import { isThemeMode, type ThemeMode } from './themeMode.ts';
 
 const KEY = 'iso-world-theme';
 
@@ -27,27 +27,27 @@ export function browserStore(): TextStore | null {
 }
 
 /**
- * Pick the theme to start with. In order of priority:
- *   1. `?theme=day` (or `night`) in the address, for trying things out;
- *   2. the theme remembered from last time;
- *   3. Grid night.
+ * Pick the mode to start with. In order of priority:
+ *   1. `?theme=day` (or night, follow, oppose) in the address, for trying things out;
+ *   2. the mode remembered from last time (follow and oppose only if they are
+ *      unlocked, i.e. `clockModes` is true);
+ *   3. night.
  */
-export function chooseInitialTheme(fromAddress: string | null, store: TextStore | null): Theme {
-  const requested = themeById(fromAddress);
-  if (requested) return requested;
+export function chooseInitialMode(fromAddress: string | null, store: TextStore | null, clockModes: boolean): ThemeMode {
+  if (isThemeMode(fromAddress)) return fromAddress;
   try {
-    const remembered = themeById(store?.getItem(KEY));
-    if (remembered) return remembered;
+    const remembered = store?.getItem(KEY);
+    if (isThemeMode(remembered) && (clockModes || remembered === 'night' || remembered === 'day')) return remembered;
   } catch {
     // Storage refused: carry on without it.
   }
-  return gridNight;
+  return 'night';
 }
 
 /** Remember the player's choice for next time. Silently does nothing if it cannot. */
-export function rememberTheme(theme: Theme, store: TextStore | null): void {
+export function rememberMode(mode: ThemeMode, store: TextStore | null): void {
   try {
-    store?.setItem(KEY, theme.id);
+    store?.setItem(KEY, mode);
   } catch {
     // Storage refused (full, blocked, private window): not worth bothering anyone.
   }

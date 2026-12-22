@@ -6,8 +6,9 @@
 // (Saves from the short-lived inflation mechanic carry an extra `inflated`
 // list; it is simply ignored.)
 //
-//   { version, bits, level, collected: [ids], glitches: [ids], hero: {x, z} }
-// (`level` and `glitches` were added in M7; saves without them still load.)
+//   { version, bits, level, highest, collected: [ids], glitches: [ids], hero: {x, z} }
+// (`level` and `glitches` were added in M7 and `highest` in M8; saves without
+// them still load.)
 //
 // Three habits make a save file safe to depend on:
 //
@@ -31,6 +32,8 @@ export interface SaveData {
   readonly bits: number;
   /** His level (M7). Saved because a level can sit above its own threshold (see levels.ts). */
   readonly level?: number;
+  /** The highest level he has ever reached (M8), which decides the level 8 floor. */
+  readonly highest?: number;
   /** Ids of glitches already used up (M7). */
   readonly glitches: readonly number[];
   /** Ids of collectibles already picked up. */
@@ -73,6 +76,8 @@ export function decodeSave(text: string | null | undefined, shape: WorldShape): 
   if (!Array.isArray(data.collected) || !data.collected.every((id) => isWholeNumberIn(id, 0, tiles))) return null;
   const level = data.level;
   if (level !== undefined && !isWholeNumberIn(level, 1, MAX_LEVEL + 1)) return null;
+  const highest = data.highest;
+  if (highest !== undefined && !isWholeNumberIn(highest, 1, MAX_LEVEL + 1)) return null;
   const glitches = data.glitches ?? [];
   if (!Array.isArray(glitches) || !glitches.every((id) => isWholeNumberIn(id, 0, tiles))) return null;
   const hero = data.hero as Record<string, unknown> | null | undefined;
@@ -85,6 +90,7 @@ export function decodeSave(text: string | null | undefined, shape: WorldShape): 
     version: SAVE_VERSION,
     bits: data.bits,
     ...(level === undefined ? {} : { level }),
+    ...(highest === undefined ? {} : { highest }),
     glitches: [...new Set(glitches as number[])],
     collected: [...new Set(data.collected as number[])],
     hero: { x, z },

@@ -74,3 +74,30 @@ test('restore loads bits and ids without any pop', () => {
   assert.equal(progress.popAge(2, 0), null);
   assert.deepEqual(progress.collectedIds().sort(), [1, 2, 3]);
 });
+
+test('once he has reached level 9 the floor rises to level 8 and is remembered', () => {
+  const progress = new Progress();
+  const heard: number[][] = [];
+  progress.onLevel((level, previous) => heard.push([level, previous]));
+  progress.restore(0, [], []);
+  progress.collect(item(1, 920), 0);
+  assert.equal(progress.level, 9);
+  assert.equal(progress.highest, 9);
+  progress.hitGlitch(1, 0); // loses a third: 920 -> 613, below level 9's drop line
+  assert.equal(progress.level, 8, 'straight down to 8');
+  while (progress.bits > 0) progress.hitGlitch(100 + progress.bits, 0);
+  assert.equal(progress.level, 8, 'an empty purse cannot take the floor away');
+  // Saved and restored, the floor is still there.
+  progress.restore(0, [], [], progress.level, progress.highest);
+  assert.equal(progress.level, 8);
+  assert.deepEqual(heard[0], [9, 1]);
+});
+
+test('highest follows him up, and an old save (no highest) still works', () => {
+  const progress = new Progress();
+  progress.restore(150, [], [], 4);
+  assert.equal(progress.highest, 4);
+  progress.collect(item(2, 100), 0);
+  assert.equal(progress.level, 5);
+  assert.equal(progress.highest, 5);
+});
