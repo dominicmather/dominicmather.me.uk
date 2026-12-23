@@ -64,6 +64,10 @@ canvas {
      3 x 3 pads stop fitting side by side on a narrow phone (6 buttons across,
      with the gaps and margins taking 52px of the width). */
   --circle: min(60px, calc((100vw - 52px) / 6));
+  /* The level circle's grey disc is exactly one --circle; the yellow ring
+     fills round the OUTSIDE of it, so its box is bigger by the ring's width.
+     The disc is 78% of the box (see .hud-disc), hence the division. */
+  --hud-box: calc(var(--circle) / 0.78);
 }
 
 .hud {
@@ -85,8 +89,8 @@ canvas {
    and holds the level number (big) with the bits under it (small). */
 .hud-ring {
   position: relative;
-  width: var(--circle);
-  height: var(--circle);
+  width: var(--hud-box);
+  height: var(--hud-box);
 }
 
 .hud-ring svg {
@@ -124,7 +128,7 @@ canvas {
 }
 
 .hud-level {
-  font-size: calc(var(--circle) * 0.3);
+  font-size: calc(var(--circle) * 0.34);
   line-height: 1;
 }
 
@@ -134,13 +138,13 @@ canvas {
   align-items: baseline;
   gap: 3px;
   margin-top: 2px;
-  font-size: calc(var(--circle) * 0.19);
+  font-size: calc(var(--circle) * 0.2);
   line-height: 1;
 }
 
 .hud-icon {
   color: var(--hud-accent);
-  font-size: calc(var(--circle) * 0.15);
+  font-size: calc(var(--circle) * 0.16);
 }
 
 /* A short, gentle swell when bits are gained or a level is reached. */

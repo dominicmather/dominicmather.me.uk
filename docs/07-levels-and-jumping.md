@@ -78,7 +78,7 @@ work); level is saved because with hysteresis the same bits can mean two levels.
 The right-hand buttons copy the walking pad's plus shape, laid out like a
 classic console pad: Y (yellow, jump) on top, X (blue, no job yet) left, B (red,
 turn view left) right and A (green, turn view right) below. All ten round
-controls (the eight pad buttons, Select and the level circle) share one size, `--circle`, which shrinks on narrow phones so the two
+controls (the eight pad buttons, Select and the grey disc of the level circle; the yellow ring sits outside it) share one size, `--circle`, which shrinks on narrow phones so the two
 pads never touch (44 pixels at 320 wide).
 
 ## Experiments to try
