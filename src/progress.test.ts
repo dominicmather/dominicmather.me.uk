@@ -30,9 +30,9 @@ test('collecting enough bits raises the level, and listeners hear about it', () 
   const progress = new Progress();
   const heard: number[][] = [];
   progress.onLevel((level, previous) => heard.push([level, previous]));
-  progress.collect(item(1, 12), 0);
+  progress.collect(item(1, 25), 0);
   assert.equal(progress.level, 1);
-  progress.collect(item(2, 12), 0); // 24 bits: level 2 starts at 20
+  progress.collect(item(2, 25), 0); // 50 bits: level 2 starts at 40
   assert.equal(progress.level, 2);
   assert.deepEqual(heard, [[2, 1]]);
 });
@@ -41,20 +41,20 @@ test('a glitch costs a third of the purse (at least 6), once, and can drop a lev
   const progress = new Progress();
   const drained: number[][] = [];
   progress.onDrain((bits, lost) => drained.push([bits, lost]));
-  progress.restore(30, [], []);
+  progress.restore(60, [], []);
   assert.equal(progress.level, 2);
-  assert.equal(progress.hitGlitch(5, 0), 10);
-  assert.equal(progress.bits, 20);
+  assert.equal(progress.hitGlitch(5, 0), 20);
+  assert.equal(progress.bits, 40);
   assert.equal(progress.hitGlitch(5, 1), null, 'used up');
-  assert.equal(progress.hitGlitch(6, 1), 7);
-  assert.equal(progress.bits, 13);
+  assert.equal(progress.hitGlitch(6, 1), 13);
+  assert.equal(progress.bits, 27);
   assert.equal(progress.level, 1, 'below the drop line of level 2');
   progress.restore(3, [], []);
   assert.equal(progress.hitGlitch(7, 0), 3, 'never more than he has');
   assert.equal(progress.bits, 0);
   assert.equal(progress.level, 1);
   assert.equal(progress.hitGlitch(8, 0), 0, 'with an empty purse it is harmless');
-  assert.deepEqual(drained[0], [20, 10]);
+  assert.deepEqual(drained[0], [40, 20]);
 });
 
 test('glitch pop lasts a moment then is gone, and used glitches are remembered', () => {
@@ -80,10 +80,10 @@ test('once he has reached level 9 the floor rises to level 8 and is remembered',
   const heard: number[][] = [];
   progress.onLevel((level, previous) => heard.push([level, previous]));
   progress.restore(0, [], []);
-  progress.collect(item(1, 920), 0);
+  progress.collect(item(1, 1100), 0);
   assert.equal(progress.level, 9);
   assert.equal(progress.highest, 9);
-  progress.hitGlitch(1, 0); // loses a third: 920 -> 613, below level 9's drop line
+  progress.hitGlitch(1, 0); // loses a third: 1100 -> 733, below level 9's drop line of 880
   assert.equal(progress.level, 8, 'straight down to 8');
   while (progress.bits > 0) progress.hitGlitch(100 + progress.bits, 0);
   assert.equal(progress.level, 8, 'an empty purse cannot take the floor away');
@@ -95,7 +95,7 @@ test('once he has reached level 9 the floor rises to level 8 and is remembered',
 
 test('highest follows him up, and an old save (no highest) still works', () => {
   const progress = new Progress();
-  progress.restore(150, [], [], 4);
+  progress.restore(250, [], [], 4);
   assert.equal(progress.highest, 4);
   progress.collect(item(2, 100), 0);
   assert.equal(progress.level, 5);
