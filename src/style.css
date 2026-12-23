@@ -58,6 +58,14 @@ canvas {
 
 /* --- The bit counter (see src/hud.ts) ---------------------------------------- */
 
+:root {
+  /* One size for every round control: the level circle, Select and the eight
+     pad buttons. A little bigger than before (60px), but never so big that two
+     3 x 3 pads stop fitting side by side on a narrow phone (6 buttons across,
+     with the gaps and margins taking 52px of the width). */
+  --circle: min(60px, calc((100vw - 52px) / 6));
+}
+
 .hud {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
@@ -77,8 +85,8 @@ canvas {
    and holds the level number (big) with the bits under it (small). */
 .hud-ring {
   position: relative;
-  width: 92px;
-  height: 92px;
+  width: var(--circle);
+  height: var(--circle);
 }
 
 .hud-ring svg {
@@ -105,7 +113,7 @@ canvas {
 
 .hud-disc {
   position: absolute;
-  inset: 12%;
+  inset: 11%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -116,7 +124,7 @@ canvas {
 }
 
 .hud-level {
-  font-size: 28px;
+  font-size: calc(var(--circle) * 0.3);
   line-height: 1;
 }
 
@@ -125,14 +133,14 @@ canvas {
   display: flex;
   align-items: baseline;
   gap: 3px;
-  margin-top: 3px;
-  font-size: 13px;
+  margin-top: 2px;
+  font-size: calc(var(--circle) * 0.19);
   line-height: 1;
 }
 
 .hud-icon {
   color: var(--hud-accent);
-  font-size: 11px;
+  font-size: calc(var(--circle) * 0.15);
 }
 
 /* A short, gentle swell when bits are gained or a level is reached. */
@@ -195,10 +203,10 @@ canvas {
 
 /* `pointer: coarse` matches devices where the main pointer is a finger. */
 @media (pointer: coarse) {
-  /* Two 3 x 3 pads must fit side by side with a gap, on any phone width:
-     6 buttons + 4px gaps + 14px margins + a 12px space between the pads. */
+  /* Two 3 x 3 pads must fit side by side with a gap, on any phone width
+     (the sum is in --circle above). */
   :root {
-    --pad-size: min(56px, calc((100vw - 56px) / 6));
+    --pad-size: var(--circle);
   }
 
   .touch-pad {
@@ -278,9 +286,9 @@ canvas {
     position: fixed;
     top: calc(16px + env(safe-area-inset-top));
     right: calc(16px + env(safe-area-inset-right));
-    width: 44px;
-    height: 44px;
-    font-size: 22px;
+    width: var(--circle);
+    height: var(--circle);
+    font-size: 26px;
   }
 
   /* A tiny badge on Select shows the clock modes (level 6 and up): a circling

@@ -42,10 +42,10 @@ export const MASTERY_LEVEL = 9;
 export const FLOOR_LEVEL = 8;
 
 /** Bits needed to reach each level (index = level). Level 1 needs none. */
-export const LEVEL_UP_BITS: readonly number[] = [0, 0, 20, 60, 140, 240, 360, 500, 680, 900, 1150, 1450];
+export const LEVEL_UP_BITS: readonly number[] = [0, 0, 40, 110, 220, 340, 480, 640, 830, 1050, 1300, 1600];
 
 /** Bits below which he drops OUT of each level (index = level). Always lower than the way up. */
-export const LEVEL_DROP_BITS: readonly number[] = [0, 0, 14, 44, 105, 180, 270, 375, 510, 700, 950, 1200];
+export const LEVEL_DROP_BITS: readonly number[] = [0, 0, 28, 85, 175, 270, 400, 550, 710, 880, 1100, 1350];
 
 /** The view angles and walking headings allowed at each level (0 means free). */
 const ANGLES_FOR_LEVEL: readonly number[] = [4, 4, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0];
