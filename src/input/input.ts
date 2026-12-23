@@ -20,7 +20,7 @@
 import type { Direction } from '../hero/direction.ts';
 
 /**
- * The pad buttons. X jumps; Y has no job yet. (On the touch pad they sit in the
+ * The pad buttons. Y jumps; X has no job yet. (On the touch pad they sit in the
  * same plus shape as the walking buttons, console style: Y top, X left, B
  * right, A bottom, coloured yellow, blue, red and green.)
  */
@@ -39,14 +39,14 @@ export type ActionHandler = () => void;
  *
  * The view-turn keys are Q and E, either side of W, so the left hand can
  * walk with WASD and turn the view without moving. E is the A button (turn
- * right) and Q is the B button (turn left). X is the X button, jump.
+ * right) and Q is the B button (turn left). Y is the Y button, jump.
  */
 const KEY_TO_ACTION: Readonly<Record<string, Action>> = {
   KeyE: 'A',
   KeyQ: 'B',
   ShiftLeft: 'Select',
   ShiftRight: 'Select',
-  KeyX: 'X',
+  KeyY: 'Y',
   Enter: 'Start',
   NumpadEnter: 'Start',
 };

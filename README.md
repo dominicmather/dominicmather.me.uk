@@ -8,7 +8,7 @@ big wrapping world of blocky hills, valleys, rippling water and snowy peaks
 built from a seed (the same seed always makes the same land), in a dark glowing
 "Grid night" look or a bright "Toy-box day" look. Spinning Platonic solids
 are worth their face count in bits; collecting one adds to a purse, and
-progress is saved. Bits are also his level: reaching 20, 60 and 140 bits turns
+progress is saved. Bits are also his level: reaching 40, 110 and 220 bits turns
 him into a cube, a tesseract (a cube in a cube) and a sphere, and makes walking
 and turning the view finer (4, 8, 16 directions, then free). Eleven levels in
 all: on up through an octahedron, dodecahedron and icosahedron, a sphere again,
@@ -29,8 +29,8 @@ levels.
 | Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
 | A          | E                    | round green **A** button, bottom | Swing the view to the right |
 | B          | Q                    | round red **B** button, right | Swing the view to the left  |
-| X          | X                    | round blue **X** button, left| Jump (about 8 levels high) |
-| Y          | (none)               | round yellow **Y** button, top | Nothing yet            |
+| X          | (none)               | round blue **X** button, left| Nothing yet            |
+| Y          | Y                    | round yellow **Y** button, top | Jump (about 8 levels high) |
 | Select     | Shift    | small half-moon button, top right | Switch night / day (from level 6 also follow / oppose the clock) |
 | Start      | Enter    | (later)             | Pause, later               |
 
@@ -160,6 +160,7 @@ words, with experiments to try.
 | M8 | Body evolution             | Levels 5 to 11, the figure, clock theme modes (done) |
 | M9 | Customise                  | The machine, colours, gradients, shapes           |
 | M10| Sound and polish           | Music, effects, big touch controls                |
+| M11| Tidying up (provisional)   | Clean-up, and a fresh look at keyboard mappings and layouts once every button and feature exists |
 
 **Planned follow-up (with M7):** replace the fixed step-up limit
 (`MAX_STEP_UP` in `src/hero/hero.ts`, currently 0.75) with a jumping mechanic.

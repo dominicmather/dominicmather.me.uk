@@ -188,6 +188,7 @@ Each milestone is playable and deployed before the next begins, so there is alwa
 | M8 | Body evolution | Octahedron, dodecahedron and icosahedron forms, the sphere, the spinning-head figure, the final figure with legs, shoulders, hands and head, morphs between forms, day and night theme modes | Procedural meshes, composite models, animation, morphing | Each form appears at its level and morphs smoothly into the next |
 | M9 | Customise | The machine, spending from the single purse (capped at half his total) on colours, solid colours and gradients, changing the shape of each body part, free play at level 11 | Materials and gradients, a simple editing screen, saving choices | He can recolour and reshape his figure, and the choices are kept |
 | M10 | Sound and polish for a small player | Low-volume music and effects, big touch controls, device testing | Web audio, performance, accessibility | A young child can play it on their own device |
+| M11 (provisional) | Tidying up | Code and docs clean-up. Revisit the keyboard mappings and layouts (for example where jump, turn and Select sit, and a layout that suits the left hand on WASD) once all the buttons, features and other milestones exist | Input design, refactoring | Every action has a sensible key and the code is tidy |
 
 ## Open questions and next steps
 
