@@ -23,8 +23,8 @@ oppose give the right look at noon and at 22:00; no console errors.
 | 10 | icosahedron body, legs of two cubes, octahedron shoulders, cube hands, sphere head | arms and legs swing as he walks |
 | 11 | the same figure | free play; nothing left to climb |
 
-Bits needed to reach each level (`LEVEL_UP_BITS` in `src/levels.ts`): 20, 60,
-140, 240, 360, 500, 680, 900, 1150, 1450 for levels 2 to 11. These are a first
+Bits needed to reach each level (`LEVEL_UP_BITS` in `src/levels.ts`): 40, 110,
+220, 340, 480, 640, 830, 1050, 1300, 1600 for levels 2 to 11 (spread out later in the follow-up tweak so levels 2 to 4 are not reached too quickly). These are a first
 guess to tune in play. About 2,500 bits sit in the whole world, so level 11 is a
 long game, not a quick one.
 

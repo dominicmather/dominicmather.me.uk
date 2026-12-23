@@ -252,7 +252,7 @@ setInterval(() => {
 
 input.on('A', () => rig.turnAnticlockwise());
 input.on('B', () => rig.turnClockwise());
-input.on('X', () => hero.jump());
+input.on('Y', () => hero.jump());
 // Walking is not an event but a held state: each frame the loop asks the input
 // layer which directions are down (see update() below).
 // Select (themes, M5) and Start (pause, later) have no job yet.

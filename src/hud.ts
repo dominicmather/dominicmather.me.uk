@@ -80,7 +80,7 @@ export function addHud(parent: HTMLElement): Hud {
   return {
     set(state, effect): void {
       value.textContent = String(state.bits);
-      level.textContent = String(state.level);
+      level.textContent = `L${state.level}`;
       ring.setAttribute('aria-label', `Level ${state.level}, ${state.bits} bits`);
       const fraction = Math.min(1, Math.max(0, state.fraction));
       fill.setAttribute('stroke-dashoffset', String(RING_LENGTH * (1 - fraction)));

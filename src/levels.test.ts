@@ -37,19 +37,19 @@ test('drop lines are below the way up, so the level cannot flicker', () => {
 
 test('he rises as bits arrive, and can pass more than one level at once', () => {
   assert.equal(levelForBits(0), 1);
-  assert.equal(levelForBits(19), 1);
-  assert.equal(levelForBits(20), 2);
-  assert.equal(levelForBits(60), 3);
+  assert.equal(levelForBits(39), 1);
+  assert.equal(levelForBits(40), 2);
+  assert.equal(levelForBits(110), 3);
   assert.equal(levelAfterBits(100000, 1), MAX_LEVEL);
-  assert.equal(levelAfterBits(240, 1), 5);
-  assert.equal(levelAfterBits(900, 1), 9);
+  assert.equal(levelAfterBits(340, 1), 5);
+  assert.equal(levelAfterBits(1050, 1), 9);
 });
 
 test('a small loss just under a threshold does not drop him; a big one does', () => {
-  assert.equal(levelAfterBits(15, 2), 2); // below 20 but above the drop line of 14
-  assert.equal(levelAfterBits(13, 2), 1);
-  assert.equal(levelAfterBits(50, 3), 3);
-  assert.equal(levelAfterBits(40, 3), 2);
+  assert.equal(levelAfterBits(30, 2), 2); // below 40 but above the drop line of 28
+  assert.equal(levelAfterBits(27, 2), 1);
+  assert.equal(levelAfterBits(90, 3), 3);
+  assert.equal(levelAfterBits(80, 3), 2);
 });
 
 test('he can never fall below level 1, and a big loss steps down level by level', () => {
@@ -60,8 +60,8 @@ test('he can never fall below level 1, and a big loss steps down level by level'
 });
 
 test('before he has reached level 9, he steps down one level at a time', () => {
-  assert.equal(levelAfterBits(400, 8), 7); // 510 is level 8's drop line, 375 level 7's
-  assert.equal(levelAfterBits(100, 8), 3); // 105 bits would be needed to stay at 4
+  assert.equal(levelAfterBits(600, 8), 7); // 710 is level 8's drop line, 550 level 7's
+  assert.equal(levelAfterBits(100, 8), 3); // 175 bits would be needed to stay at 4
   assert.equal(levelAfterBits(0, 8), 1);
 });
 
@@ -82,8 +82,8 @@ test('clampLevel keeps odd values in range', () => {
 
 test('the meter fills through each level and is full at the top', () => {
   assert.equal(meterFraction(0, 1), 0);
-  assert.equal(meterFraction(10, 1), 0.5);
-  assert.equal(meterFraction(20, 2), 0);
+  assert.equal(meterFraction(20, 1), 0.5);
+  assert.equal(meterFraction(40, 2), 0);
   assert.equal(meterFraction(5000, MAX_LEVEL), 1);
-  assert.equal(meterFraction(300, 5), 0.5);
+  assert.equal(meterFraction(410, 5), 0.5);
 });
