@@ -160,6 +160,7 @@ words, with experiments to try.
 | M8 | Body evolution             | Levels 5 to 11, the figure, clock theme modes (done) |
 | M9 | Customise                  | The machine, colours, gradients, shapes           |
 | M10| Sound and polish           | Music, effects, big touch controls                |
+| M11| Tidying up (provisional)   | Clean-up, and a fresh look at keyboard mappings and layouts once every button and feature exists |
 
 **Planned follow-up (with M7):** replace the fixed step-up limit
 (`MAX_STEP_UP` in `src/hero/hero.ts`, currently 0.75) with a jumping mechanic.
