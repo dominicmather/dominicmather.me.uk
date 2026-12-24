@@ -27,8 +27,8 @@ levels.
 | Pad button | Keyboard             | Touch screen        | Does                        |
 | ---------- | -------------------- | ------------------- | --------------------------- |
 | Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
-| A          | E                    | round red **A** button, right | Swing the view to the right |
-| B          | Q                    | round green **B** button, bottom | Swing the view to the left  |
+| A          | Q                    | round red **A** button, right | Turn the view anticlockwise (curved arrow) |
+| B          | E                    | round green **B** button, bottom | Turn the view clockwise (curved arrow) |
 | X          | (none)               | round blue **X** button, left| Nothing yet            |
 | Y          | Y                    | round yellow **Y** button, top | Jump (about 8 levels high) |
 | Select     | Shift    | small half-moon button, top right | Switch night / day (from level 6 also follow / oppose the clock) |

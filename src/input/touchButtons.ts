@@ -1,8 +1,8 @@
 // On-screen controls for phones and tablets: a direction pad on the left for
 // walking, and four round coloured buttons on the right in the same plus shape,
 // laid out like a classic console pad: Y (yellow, jump) at the top, X
-// (blue, no job yet) on the left, A (red, turn view right) on the right and
-// B (green, turn view left) at the bottom. Where each sits is set in style.css.
+// (blue, no job yet) on the left, A (red, turns the view anticlockwise) on the
+// right and B (green, clockwise) at the bottom, each with a small curved arrow. Where each sits is set in style.css.
 //
 // These are ordinary HTML <button> elements floating over the canvas. They are
 // created for every device but only SHOWN on touch screens: the CSS rule
@@ -38,8 +38,8 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
   pad.append(
     makeButton('Y', 'Jump', input),
     makeButton('X', 'No job yet', input),
-    makeButton('B', 'Turn view left', input),
-    makeButton('A', 'Turn view right', input),
+    makeButton('B', 'Turn view clockwise', input),
+    makeButton('A', 'Turn view anticlockwise', input),
   );
   container.appendChild(pad);
 
@@ -57,6 +57,9 @@ function makeButton(action: Action, label: string, input: Input): HTMLButtonElem
   button.className = `touch-button touch-button-${action.toLowerCase()}`;
   button.textContent = action;
   button.setAttribute('aria-label', label);
+  // The two turning buttons carry a small curved arrow: A anticlockwise, B clockwise.
+  if (action === 'A') button.append(makeTurnArrow(false));
+  if (action === 'B') button.append(makeTurnArrow(true));
 
   // "pointerdown" fires the instant a finger touches, with none of the small
   // delay that "click" can have on phones. It also covers mouse and pen.
@@ -65,6 +68,50 @@ function makeButton(action: Action, label: string, input: Input): HTMLButtonElem
     input.trigger(action);
   });
   return button;
+}
+
+/**
+ * A curved arrow that runs round the inside edge of a turn button, showing
+ * which way it rotates the view. It is about three quarters of a circle with
+ * a gap at the bottom and an arrowhead at the end, drawn as SVG (a picture
+ * made of shapes, sharp at any size, taking the button's colour through
+ * `currentColor`). The letter stays centred in the middle; the arrow hugs the
+ * sides. The anticlockwise one is the same picture mirrored (CSS `scaleX(-1)`).
+ *
+ * The maths: a point on a circle of radius r round (50, 50) at angle t is
+ * (50 + r cos t, 50 + r sin t). On screen (y points DOWN) increasing t runs
+ * clockwise, and the direction of travel there is (-sin t, cos t), which is
+ * how we point the arrowhead.
+ */
+function makeTurnArrow(clockwise: boolean): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const R = 37;
+  const START = (130 * Math.PI) / 180; // lower left
+  const END = (410 * Math.PI) / 180; // lower right, after going over the top
+  const at = (t: number, radius: number): [number, number] => [50 + radius * Math.cos(t), 50 + radius * Math.sin(t)];
+  const [x0, y0] = at(START, R);
+  const [x1, y1] = at(END, R);
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('class', clockwise ? 'turn-arrow' : 'turn-arrow turn-arrow-anticlockwise');
+  svg.setAttribute('aria-hidden', 'true');
+  const arc = document.createElementNS(NS, 'path');
+  // "A r r 0 1 1 x y": an arc of radius r, the large way round (1), sweeping clockwise (1).
+  arc.setAttribute('d', `M${x0} ${y0} A${R} ${R} 0 1 1 ${x1} ${y1}`);
+  arc.setAttribute('fill', 'none');
+  arc.setAttribute('stroke', 'currentColor');
+  arc.setAttribute('stroke-width', '6');
+  arc.setAttribute('stroke-linecap', 'round');
+  const forward: [number, number] = [-Math.sin(END), Math.cos(END)];
+  const outward: [number, number] = [Math.cos(END), Math.sin(END)];
+  const tip = [x1 + forward[0] * 13, y1 + forward[1] * 13];
+  const corner = (side: number): string =>
+    `${x1 - forward[0] * 3 + outward[0] * 11 * side} ${y1 - forward[1] * 3 + outward[1] * 11 * side}`;
+  const head = document.createElementNS(NS, 'path');
+  head.setAttribute('d', `M${tip[0]} ${tip[1]} L${corner(1)} L${corner(-1)} Z`);
+  head.setAttribute('fill', 'currentColor');
+  svg.append(arc, head);
+  return svg;
 }
 
 /**
