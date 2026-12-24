@@ -1,8 +1,8 @@
 // On-screen controls for phones and tablets: a direction pad on the left for
 // walking, and four round coloured buttons on the right in the same plus shape,
 // laid out like a classic console pad: Y (yellow, jump) at the top, X
-// (blue, no job yet) on the left, A (red, turn view right) on the right and
-// B (green, turn view left) at the bottom. Where each sits is set in style.css.
+// (blue, no job yet) on the left, A (red, turns the view anticlockwise) on the
+// right and B (green, clockwise) at the bottom, each with a small curved arrow. Where each sits is set in style.css.
 //
 // These are ordinary HTML <button> elements floating over the canvas. They are
 // created for every device but only SHOWN on touch screens: the CSS rule
@@ -38,8 +38,8 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
   pad.append(
     makeButton('Y', 'Jump', input),
     makeButton('X', 'No job yet', input),
-    makeButton('B', 'Turn view left', input),
-    makeButton('A', 'Turn view right', input),
+    makeButton('B', 'Turn view clockwise', input),
+    makeButton('A', 'Turn view anticlockwise', input),
   );
   container.appendChild(pad);
 
@@ -57,6 +57,9 @@ function makeButton(action: Action, label: string, input: Input): HTMLButtonElem
   button.className = `touch-button touch-button-${action.toLowerCase()}`;
   button.textContent = action;
   button.setAttribute('aria-label', label);
+  // The two turning buttons carry a small curved arrow: A anticlockwise, B clockwise.
+  if (action === 'A') button.append(makeTurnArrow(false));
+  if (action === 'B') button.append(makeTurnArrow(true));
 
   // "pointerdown" fires the instant a finger touches, with none of the small
   // delay that "click" can have on phones. It also covers mouse and pen.
@@ -65,6 +68,35 @@ function makeButton(action: Action, label: string, input: Input): HTMLButtonElem
     input.trigger(action);
   });
   return button;
+}
+
+/**
+ * A small curved arrow showing which way a turn button rotates the view. It is
+ * a bit under three quarters of a circle with an arrowhead at the end. Drawn
+ * as SVG (a picture made of shapes, so it stays sharp at any size and takes the
+ * button's colour through `currentColor`). The anticlockwise one is the same
+ * picture mirrored, which CSS does with `transform: scaleX(-1)`.
+ */
+function makeTurnArrow(clockwise: boolean): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', clockwise ? 'turn-arrow' : 'turn-arrow turn-arrow-anticlockwise');
+  svg.setAttribute('aria-hidden', 'true');
+  const arc = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  // An arc round the centre (12, 12), radius 8, from the top-left round the
+  // top and right sides to the bottom: clockwise. "A 8 8 0 1 1" is an
+  // elliptical arc (large, sweeping clockwise) to the point (12, 20).
+  arc.setAttribute('d', 'M5 10 A8 8 0 1 1 12 20');
+  arc.setAttribute('fill', 'none');
+  arc.setAttribute('stroke', 'currentColor');
+  arc.setAttribute('stroke-width', '2.6');
+  arc.setAttribute('stroke-linecap', 'round');
+  const head = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  // A small triangle at the end of the arc, pointing back along it (left).
+  head.setAttribute('d', 'M12 15.5 L12 24 L6.5 19.75 Z');
+  head.setAttribute('fill', 'currentColor');
+  svg.append(arc, head);
+  return svg;
 }
 
 /**

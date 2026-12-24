@@ -38,12 +38,13 @@ export type ActionHandler = () => void;
  * (`event.key` is the opposite: it is the character produced.)
  *
  * The view-turn keys are Q and E, either side of W, so the left hand can
- * walk with WASD and turn the view without moving. E is the A button (turn
- * right) and Q is the B button (turn left). Y is the Y button, jump.
+ * walk with WASD and turn the view without moving. E is the B button and Q is the A
+ * button, so E still turns the view the way it always did and Q the other way
+ * (the buttons swapped jobs in M8's tweaks; the keys keep their behaviour). Y is the Y button, jump.
  */
 const KEY_TO_ACTION: Readonly<Record<string, Action>> = {
-  KeyE: 'A',
-  KeyQ: 'B',
+  KeyE: 'B',
+  KeyQ: 'A',
   ShiftLeft: 'Select',
   ShiftRight: 'Select',
   KeyY: 'Y',
