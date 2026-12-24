@@ -71,29 +71,44 @@ function makeButton(action: Action, label: string, input: Input): HTMLButtonElem
 }
 
 /**
- * A small curved arrow showing which way a turn button rotates the view. It is
- * a bit under three quarters of a circle with an arrowhead at the end. Drawn
- * as SVG (a picture made of shapes, so it stays sharp at any size and takes the
- * button's colour through `currentColor`). The anticlockwise one is the same
- * picture mirrored, which CSS does with `transform: scaleX(-1)`.
+ * A curved arrow that runs round the inside edge of a turn button, showing
+ * which way it rotates the view. It is about three quarters of a circle with
+ * a gap at the bottom and an arrowhead at the end, drawn as SVG (a picture
+ * made of shapes, sharp at any size, taking the button's colour through
+ * `currentColor`). The letter stays centred in the middle; the arrow hugs the
+ * sides. The anticlockwise one is the same picture mirrored (CSS `scaleX(-1)`).
+ *
+ * The maths: a point on a circle of radius r round (50, 50) at angle t is
+ * (50 + r cos t, 50 + r sin t). On screen (y points DOWN) increasing t runs
+ * clockwise, and the direction of travel there is (-sin t, cos t), which is
+ * how we point the arrowhead.
  */
 function makeTurnArrow(clockwise: boolean): SVGSVGElement {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
+  const NS = 'http://www.w3.org/2000/svg';
+  const R = 37;
+  const START = (130 * Math.PI) / 180; // lower left
+  const END = (410 * Math.PI) / 180; // lower right, after going over the top
+  const at = (t: number, radius: number): [number, number] => [50 + radius * Math.cos(t), 50 + radius * Math.sin(t)];
+  const [x0, y0] = at(START, R);
+  const [x1, y1] = at(END, R);
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('class', clockwise ? 'turn-arrow' : 'turn-arrow turn-arrow-anticlockwise');
   svg.setAttribute('aria-hidden', 'true');
-  const arc = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  // An arc round the centre (12, 12), radius 8, from the top-left round the
-  // top and right sides to the bottom: clockwise. "A 8 8 0 1 1" is an
-  // elliptical arc (large, sweeping clockwise) to the point (12, 20).
-  arc.setAttribute('d', 'M5 10 A8 8 0 1 1 12 20');
+  const arc = document.createElementNS(NS, 'path');
+  // "A r r 0 1 1 x y": an arc of radius r, the large way round (1), sweeping clockwise (1).
+  arc.setAttribute('d', `M${x0} ${y0} A${R} ${R} 0 1 1 ${x1} ${y1}`);
   arc.setAttribute('fill', 'none');
   arc.setAttribute('stroke', 'currentColor');
-  arc.setAttribute('stroke-width', '2.6');
+  arc.setAttribute('stroke-width', '6');
   arc.setAttribute('stroke-linecap', 'round');
-  const head = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  // A small triangle at the end of the arc, pointing back along it (left).
-  head.setAttribute('d', 'M12 15.5 L12 24 L6.5 19.75 Z');
+  const forward: [number, number] = [-Math.sin(END), Math.cos(END)];
+  const outward: [number, number] = [Math.cos(END), Math.sin(END)];
+  const tip = [x1 + forward[0] * 13, y1 + forward[1] * 13];
+  const corner = (side: number): string =>
+    `${x1 - forward[0] * 3 + outward[0] * 11 * side} ${y1 - forward[1] * 3 + outward[1] * 11 * side}`;
+  const head = document.createElementNS(NS, 'path');
+  head.setAttribute('d', `M${tip[0]} ${tip[1]} L${corner(1)} L${corner(-1)} Z`);
   head.setAttribute('fill', 'currentColor');
   svg.append(arc, head);
   return svg;
