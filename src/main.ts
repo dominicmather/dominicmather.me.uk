@@ -250,8 +250,10 @@ setInterval(() => {
   if (wanted !== theme) switchTheme(wanted);
 }, 20_000);
 
-input.on('A', () => rig.turnAnticlockwise());
-input.on('B', () => rig.turnClockwise());
+// A (red, right) turns the view anticlockwise and B (green, bottom) clockwise,
+// matching the curved arrows drawn on the touch buttons.
+input.on('A', () => rig.turnClockwise());
+input.on('B', () => rig.turnAnticlockwise());
 input.on('Y', () => hero.jump());
 // Walking is not an event but a held state: each frame the loop asks the input
 // layer which directions are down (see update() below).
