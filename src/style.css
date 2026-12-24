@@ -22,9 +22,9 @@ body {
   --button-pressed: rgba(0, 229, 255, 0.35);
   /* The four pad buttons, in classic console colours. */
   --pad-y: #ffd21f;
-  --pad-a: #39d96b;
+  --pad-a: #ff4d5e;
   --pad-x: #3d8bff;
-  --pad-b: #ff4d5e;
+  --pad-b: #39d96b;
   --hud-text: #e8fbff;
   --hud-track: rgba(232, 251, 255, 0.25);
   --hud-accent: #ffd21f;
@@ -36,9 +36,9 @@ body {
   --button-fill: rgba(255, 255, 255, 0.6);
   --button-pressed: rgba(35, 64, 107, 0.3);
   --pad-y: #e0a000;
-  --pad-a: #1f9d4a;
+  --pad-a: #d93040;
   --pad-x: #1f6fe0;
-  --pad-b: #d93040;
+  --pad-b: #1f9d4a;
   --hud-text: #23406b;
   --hud-track: rgba(35, 64, 107, 0.2);
   --hud-accent: #ff8a00;
@@ -73,7 +73,11 @@ canvas {
 .hud {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
-  left: calc(14px + env(safe-area-inset-left));
+  /* The grey disc (not the bigger box with its ring) lines up with the left
+     button of the walking pad below: both centres sit 14px + half a circle
+     from the edge. The box is wider than the disc by --hud-box - --circle,
+     so move it out by half of that. */
+  left: calc(14px - (var(--hud-box) - var(--circle)) / 2 + env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -289,7 +293,8 @@ canvas {
   .touch-select {
     position: fixed;
     top: calc(16px + env(safe-area-inset-top));
-    right: calc(16px + env(safe-area-inset-right));
+    /* Same 14px edge margin as the B button, so the two share a centre line. */
+    right: calc(14px + env(safe-area-inset-right));
     width: var(--circle);
     height: var(--circle);
     font-size: 26px;
@@ -321,7 +326,7 @@ canvas {
   }
 
   /* The four pad buttons sit on the same 3 x 3 grid as the walking pad, in
-     the classic console arrangement: Y top, X left, B right, A bottom. Each
+     the classic console arrangement: Y top, X left, A right, B bottom. Each
      has its own colour (--pad-colour) for its outline and letter. */
   .touch-button-y {
     grid-column: 2;
@@ -335,16 +340,16 @@ canvas {
     --pad-colour: var(--pad-x);
   }
 
-  .touch-button-b {
+  .touch-button-a {
     grid-column: 3;
     grid-row: 2;
-    --pad-colour: var(--pad-b);
+    --pad-colour: var(--pad-a);
   }
 
-  .touch-button-a {
+  .touch-button-b {
     grid-column: 2;
     grid-row: 3;
-    --pad-colour: var(--pad-a);
+    --pad-colour: var(--pad-b);
   }
 
   .touch-button-x,
