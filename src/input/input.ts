@@ -21,8 +21,8 @@ import type { Direction } from '../hero/direction.ts';
 
 /**
  * The pad buttons. Y jumps; X has no job yet. (On the touch pad they sit in the
- * same plus shape as the walking buttons, console style: Y top, X left, B
- * right, A bottom, coloured yellow, blue, red and green.)
+ * same plus shape as the walking buttons, console style: Y top, X left, A
+ * right, B bottom, coloured yellow, blue, red and green.)
  */
 export type Action = 'A' | 'B' | 'X' | 'Y' | 'Select' | 'Start';
 

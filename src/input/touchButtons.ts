@@ -1,8 +1,8 @@
 // On-screen controls for phones and tablets: a direction pad on the left for
 // walking, and four round coloured buttons on the right in the same plus shape,
 // laid out like a classic console pad: Y (yellow, jump) at the top, X
-// (blue, no job yet) on the left, B (red, turn view left) on the right and A (green,
-// turn view right) at the bottom. Where each sits is set in style.css.
+// (blue, no job yet) on the left, A (red, turn view right) on the right and
+// B (green, turn view left) at the bottom. Where each sits is set in style.css.
 //
 // These are ordinary HTML <button> elements floating over the canvas. They are
 // created for every device but only SHOWN on touch screens: the CSS rule
