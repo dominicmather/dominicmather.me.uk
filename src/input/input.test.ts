@@ -116,14 +116,14 @@ test('arrow keys are claimed so the page does not scroll', () => {
   assert.equal(down('ArrowDown').defaultPrevented, true);
 });
 
-test('E turns clockwise (pad A) and Q anticlockwise (pad B)', () => {
+test('E is pad B and Q is pad A (the keys kept their behaviour when the buttons swapped jobs)', () => {
   const { input, down } = setup();
   const seen: string[] = [];
   input.on('A', () => seen.push('A'));
   input.on('B', () => seen.push('B'));
   down('KeyE');
   down('KeyQ');
-  assert.deepEqual(seen, ['A', 'B']);
+  assert.deepEqual(seen, ['B', 'A']);
 });
 
 test('the turn keys do not walk, and the walking keys do not turn', () => {
@@ -136,7 +136,7 @@ test('the turn keys do not walk, and the walking keys do not turn', () => {
   assert.deepEqual([...input.heldDirections()], []);
   down('KeyA');
   down('KeyD');
-  assert.deepEqual(seen, ['A', 'B'], 'A and D now only walk');
+  assert.deepEqual(seen, ['B', 'A'], 'A and D now only walk');
 });
 
 test('Select and Start keys still work', () => {

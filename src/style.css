@@ -352,6 +352,26 @@ canvas {
     --pad-colour: var(--pad-b);
   }
 
+  /* The curved arrow on A and B fills the button and runs round its inside
+     edge, behind nothing and in front of nothing: the letter stays centred in
+     the middle and the arrow hugs the sides. */
+  .touch-button-a,
+  .touch-button-b {
+    position: relative;
+  }
+
+  .turn-arrow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .turn-arrow-anticlockwise {
+    transform: scaleX(-1);
+  }
+
   .touch-button-x,
   .touch-button-y,
   .touch-button-a,
