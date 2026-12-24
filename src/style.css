@@ -73,7 +73,11 @@ canvas {
 .hud {
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
-  left: calc(14px + env(safe-area-inset-left));
+  /* The grey disc (not the bigger box with its ring) lines up with the left
+     button of the walking pad below: both centres sit 14px + half a circle
+     from the edge. The box is wider than the disc by --hud-box - --circle,
+     so move it out by half of that. */
+  left: calc(14px - (var(--hud-box) - var(--circle)) / 2 + env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -289,7 +293,8 @@ canvas {
   .touch-select {
     position: fixed;
     top: calc(16px + env(safe-area-inset-top));
-    right: calc(16px + env(safe-area-inset-right));
+    /* Same 14px edge margin as the B button, so the two share a centre line. */
+    right: calc(14px + env(safe-area-inset-right));
     width: var(--circle);
     height: var(--circle);
     font-size: 26px;
