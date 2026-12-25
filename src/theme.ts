@@ -59,6 +59,8 @@ export interface Theme {
   };
   /** The friendly glitches (harmless setbacks): flickering blocks of this colour. */
   readonly glitch: number;
+  /** The machine he spends bits at (M9): its cabinet, its glowing trim, and the floating gem. */
+  readonly machine: { readonly body: number; readonly trim: number; readonly gem: number };
   /** Colour and strength of the two lights. */
   readonly ambient: { readonly colour: number; readonly intensity: number };
   readonly sun: { readonly colour: number; readonly intensity: number };
@@ -94,6 +96,7 @@ export const gridNight: Theme = {
     glow: 0.55,
   },
   glitch: 0xff4df0,
+  machine: { body: 0x2b3a55, trim: 0x39d0ff, gem: 0xffd21f },
   ambient: { colour: 0xffffff, intensity: 0.45 },
   sun: { colour: 0xffffff, intensity: 1.2 },
 };
@@ -175,6 +178,7 @@ export const toyBoxDay: Theme = {
     glow: 0.25,
   },
   glitch: 0xb02cff,
+  machine: { body: 0x6b7fd6, trim: 0xff8a00, gem: 0xffb300 },
   ambient: { colour: 0xffffff, intensity: 0.8 },
   sun: { colour: 0xfff1d6, intensity: 1.0 },
 };
