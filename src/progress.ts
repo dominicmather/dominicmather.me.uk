@@ -26,6 +26,7 @@ export class Progress {
   private readonly glitchStarted = new Map<number, number>();
   private readonly listeners: Array<(bits: number, gained: number) => void> = [];
   private readonly drainListeners: Array<(bits: number, lost: number) => void> = [];
+  private readonly spendListeners: Array<(bits: number, spent: number) => void> = [];
   private readonly levelListeners: Array<(level: number, previous: number) => void> = [];
 
   /** Start from saved data. `glitches` are the setbacks already used up. */
@@ -111,6 +112,25 @@ export class Progress {
       return null;
     }
     return age;
+  }
+
+  /**
+   * Spend bits at the machine (M9). The CALLER checks the spending rules
+   * (customise.ts: half the purse, never below the drop line); this only
+   * takes the bits, never more than he has, and tells listeners.
+   */
+  spend(amount: number): number {
+    const spent = Math.min(this.bits, Math.max(0, Math.floor(amount)));
+    if (spent === 0) return 0;
+    this.bits -= spent;
+    for (const listener of this.spendListeners) listener(this.bits, spent);
+    this.refreshLevel();
+    return spent;
+  }
+
+  /** Call `listener(totalBits, bitsSpent)` after a purchase. */
+  onSpend(listener: (bits: number, spent: number) => void): void {
+    this.spendListeners.push(listener);
   }
 
   /** Call `listener(totalBits, bitsLost)` after a setback. */

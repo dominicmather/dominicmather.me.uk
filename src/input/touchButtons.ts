@@ -37,7 +37,7 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
 
   pad.append(
     makeButton('Y', 'Jump', input),
-    makeButton('X', 'No job yet', input),
+    makeButton('X', 'Use the machine', input),
     makeButton('B', 'Turn view clockwise', input),
     makeButton('A', 'Turn view anticlockwise', input),
   );

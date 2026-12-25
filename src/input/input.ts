@@ -20,7 +20,7 @@
 import type { Direction } from '../hero/direction.ts';
 
 /**
- * The pad buttons. Y jumps; X has no job yet. (On the touch pad they sit in the
+ * The pad buttons. Y jumps; X uses the machine (M9). (On the touch pad they sit in the
  * same plus shape as the walking buttons, console style: Y top, X left, A
  * right, B bottom, coloured yellow, blue, red and green.)
  */
@@ -48,6 +48,7 @@ const KEY_TO_ACTION: Readonly<Record<string, Action>> = {
   ShiftLeft: 'Select',
   ShiftRight: 'Select',
   KeyY: 'Y',
+  KeyX: 'X',
   Enter: 'Start',
   NumpadEnter: 'Start',
 };

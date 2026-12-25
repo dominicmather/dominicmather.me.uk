@@ -16,6 +16,7 @@
  *   W A S D or arrow keys   : walk (on a touch screen: the arrow pad)
  *   E (on-screen A button)  : swing the view round to the right
  *   Q (on-screen B button)  : swing the view round to the left
+ *   X                       : use the machine when standing next to it (level 9 and up)
  *   Shift (half-moon button): switch night / day (and, from level 6, follow / oppose the clock)
  *
  * M6 adds spinning Platonic-solid collectibles (worth their face count in
@@ -60,16 +61,20 @@ import { IsoCameraRig } from './iso/cameraRig.ts';
 import { hashSeed } from './math/seed.ts';
 import { buildCelebration } from './fx/celebration.ts';
 import { anglesForLevel, meterFraction } from './levels.ts';
+import { addCustomiseUi } from './customiseUi.ts';
+import { Wardrobe, machineAppears, machineWorks, type PartId } from './customise.ts';
 import { Progress } from './progress.ts';
 import { clearGame, loadGame, saveGame } from './save.ts';
 import type { Theme } from './theme.ts';
 import { CLOCK_MODES_LEVEL, nextMode, themeForMode, type ThemeMode } from './themeMode.ts';
 import { browserStore, chooseInitialMode, rememberMode } from './themeStore.ts';
+import { MACHINE_REACH, MachineBlockedMap, findMachineSite } from './world/machine.ts';
+import { buildMachineMesh } from './world/machineMesh.ts';
 import { ChunkManager } from './world/chunkManager.ts';
 import { CollectibleField } from './world/collectibles.ts';
 import { GLITCH_HOVER, GlitchField } from './world/glitches.ts';
 import { buildStage } from './world/stage.ts';
-import { footprintTouchesForbidden, tileHeight } from './world/terrain.ts';
+import { PEAK_LEVEL, footprintTouchesForbidden, tileHeight } from './world/terrain.ts';
 import { DEFAULT_WORLD_CHUNKS, MIN_WORLD_CHUNKS, wrapIndex, World } from './world/world.ts';
 
 // --- Settings from the URL -------------------------------------------------
@@ -209,9 +214,27 @@ const chunks = new ChunkManager(world, theme, renderer.getPixelRatio(), {
 scene.add(chunks.root);
 
 // The hero: `hero` holds his state (position, facing), `heroView` draws it.
-const hero = new Hero(world, angles, startX, startZ);
+// (M9) The machine stands on one tile near the start. The hero walks on a copy of
+// the map where that tile counts as a peak once the machine is there, so he
+// cannot walk through it. Everything else still uses the real `world`.
+const machineSite = findMachineSite(
+  world,
+  spawn,
+  regions,
+  (column, row) => !field.at(column, row) && !glitches.at(column, row),
+);
+const heroMap = new MachineBlockedMap(world, machineSite, PEAK_LEVEL);
+const hero = new Hero(heroMap, angles, startX, startZ);
+const wardrobe = new Wardrobe();
+wardrobe.restore(saved?.look, saved?.owned);
 const heroView = buildHeroMesh(theme);
 heroView.setLevel(progress.level, false);
+heroView.setLook(wardrobe.look);
+
+const machine = buildMachineMesh(theme);
+machine.root.visible = false;
+scene.add(machine.root);
+if (machineAppears(highestLevel)) machine.appear(false);
 scene.add(heroView.root);
 
 // Bursts of dots for level changes.
@@ -233,6 +256,7 @@ function switchTheme(next: Theme): void {
   document.documentElement.dataset.theme = theme.id;
   setStageTheme(theme);
   heroView.setTheme(theme);
+  machine.setTheme(theme);
   celebration.setTheme(theme);
   chunks.setTheme(theme); // rebuilt in the new colours on the next update()
 }
@@ -252,9 +276,23 @@ setInterval(() => {
 
 // A (red, right) turns the view anticlockwise and B (green, bottom) clockwise,
 // matching the curved arrows drawn on the touch buttons.
-input.on('A', () => rig.turnClockwise());
-input.on('B', () => rig.turnAnticlockwise());
-input.on('Y', () => hero.jump());
+input.on('A', () => {
+  if (ui.isOpen) ui.close();
+  else rig.turnClockwise();
+});
+input.on('B', () => {
+  if (ui.isOpen) ui.close();
+  else rig.turnAnticlockwise();
+});
+input.on('Y', () => {
+  if (!ui.isOpen) hero.jump();
+});
+input.on('X', () => {
+  if (ui.isOpen || !machineNear) return;
+  if (machineWorks(progress.level)) ui.open();
+  else machine.nudge(); // level 8: it shows what it wants, but is not ready yet
+});
+input.on('Start', () => ui.close());
 // Walking is not an event but a held state: each frame the loop asks the input
 // layer which directions are down (see update() below).
 // Select (themes, M5) and Start (pause, later) have no job yet.
@@ -267,6 +305,35 @@ const showHud = (effect?: 'gain' | 'loss' | 'level'): void =>
 showHud();
 progress.onCollect(() => showHud('gain'));
 progress.onDrain(() => showHud('loss'));
+progress.onSpend(() => showHud('loss'));
+
+// --- The customise panel (M9) ---------------------------------------------------
+let machineNear = false;
+/** Shift the view up while the panel covers the bottom, so he stays visible. */
+function setPanelView(open: boolean): void {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (open) rig.camera.setViewOffset(w, h, 0, h * 0.18, w, h);
+  else rig.camera.clearViewOffset();
+}
+const ui = addCustomiseUi(document.body, {
+  wardrobe,
+  bits: () => progress.bits,
+  level: () => progress.level,
+  choose(part: PartId, id: string | null) {
+    const result = wardrobe.choose(part, id, progress.bits, progress.level);
+    if (result.ok) {
+      if (result.cost > 0) progress.spend(result.cost);
+      heroView.setLook(wardrobe.look);
+      machine.celebrate();
+      save();
+    }
+    return result;
+  },
+  onToggle: setPanelView,
+});
+// Spending changes what he can afford, so redraw an open panel.
+progress.onSpend(() => ui.refresh());
 
 // A level change: the camera and walking directions follow, the body morphs,
 // and a burst of dots marks it (confetti going up, a soft sigh going down).
@@ -277,6 +344,11 @@ progress.onLevel((level, previous) => {
     hero.setAngles(anglesForLevel(level));
   }
   heroView.setLevel(level, true);
+  if (machineAppears(highestLevel) && !machine.shown) machine.appear(true);
+  if (ui.isOpen) {
+    if (machineWorks(level)) ui.refresh();
+    else ui.close(); // dropped below level 9 while shopping: just close it
+  }
   celebration.burst(hero.x, hero.y, hero.z, level > previous ? 'up' : 'down');
   showHud('level');
 });
@@ -291,6 +363,8 @@ function save(): void {
     collected: progress.collectedIds(),
     glitches: progress.glitchIds(),
     hero: { x: hero.x, z: hero.z },
+    owned: wardrobe.ownedIds(),
+    look: wardrobe.look,
   });
 }
 // Save when the page is hidden or closed (the reliable moment on phones), and
@@ -367,10 +441,31 @@ function touchGlitches(): void {
   }
 }
 
+/** Place the machine, switch on its solidity, and work out whether he is next to it. */
+function updateMachine(dt: number): void {
+  const size = world.size;
+  const shown = machineAppears(highestLevel);
+  // The nearest copy of the machine across the world's seam.
+  const dx = wrapIndex(machineSite.column + 0.5 - hero.x + size / 2, size) - size / 2;
+  const dz = wrapIndex(machineSite.row + 0.5 - hero.z + size / 2, size) - size / 2;
+  const top = tileHeight(world.levelAtTile(machineSite.column, machineSite.row));
+  machine.root.visible = shown && dx * dx + dz * dz < 30 * 30;
+  machine.root.position.set(hero.x + dx, top, hero.z + dz);
+  // Solid only once it is there, and never while he is standing on its tile.
+  if (shown && !heroMap.active && Math.abs(dx) > 1 && Math.abs(dz) > 1) heroMap.active = true;
+  machineNear =
+    shown && machine.shown && dx * dx + dz * dz < MACHINE_REACH * MACHINE_REACH && Math.abs(hero.y - top) < 0.8;
+  machine.setNear(machineNear);
+  machine.update(dt);
+  const level = progress.level;
+  ui.setPrompt(!machineNear ? 'hidden' : machineWorks(level) ? 'ready' : 'short');
+}
+
 function update(dt: number): void {
   elapsedSeconds += dt;
   rig.update(dt);
-  hero.update(dt, input.heldDirections(), rig.currentYawDegrees);
+  hero.update(dt, ui.isOpen ? [] : input.heldDirections(), rig.currentYawDegrees);
+  updateMachine(dt);
 
   // If he walked off one edge of the world and came back in at the other, his
   // coordinates just jumped by a world's width. Everything that remembers a
@@ -444,6 +539,11 @@ if (params.has('debug')) {
     glitches,
     celebration,
     field,
+    wardrobe,
+    machine,
+    machineSite,
+    heroMap,
+    ui,
     save,
     scene,
     switchTheme,
