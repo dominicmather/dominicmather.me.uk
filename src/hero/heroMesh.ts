@@ -25,6 +25,7 @@
 import {
   BufferGeometry,
   BoxGeometry,
+  Color,
   CircleGeometry,
   DodecahedronGeometry,
   EdgesGeometry,
@@ -44,6 +45,15 @@ import {
   Vector3,
 } from 'three';
 
+import {
+  DEFAULT_SHAPES,
+  defaultLook,
+  fillById,
+  PART_IDS,
+  type Look,
+  type PartId,
+  type ShapeId,
+} from '../customise.ts';
 import { MAX_LEVEL } from '../levels.ts';
 import type { Theme } from '../theme.ts';
 import { Hero, JUMP_SPEED } from './hero.ts';
@@ -74,6 +84,8 @@ export interface HeroView {
   setLevel(level: number, animate: boolean): void;
   /** Recolour him for another theme. */
   setTheme(theme: Theme): void;
+  /** Wear a look: colours, gradients and shapes for his parts (levels 9 and up show them). */
+  setLook(look: Look): void;
   /** The horizontal direction his front faces, as a unit vector. */
   front(): { readonly x: number; readonly z: number };
 }
@@ -231,12 +243,20 @@ export function buildHeroMesh(theme: Theme): HeroView {
   // --- Levels 5 to 7: the other three Platonic solids -----------------------
   // Each stands on a face. Their eyes are found by firing a ray at the front
   // (frontSurface above) so they sit on the surface whatever the shape.
-  const makePolyhedron = (geometry: BufferGeometry, eyeHeight: number, eyeSpread: number, size: number): Group => {
+  const makePolyhedron = (
+    geometry: BufferGeometry,
+    eyeHeight: number,
+    eyeSpread: number,
+    size: number,
+    material: MeshStandardMaterial = bodyMaterial,
+    onMesh?: (mesh: Mesh) => void,
+  ): Group => {
     const form = new Group();
-    const mesh = new Mesh(restOnFace(geometry), bodyMaterial);
+    const mesh = new Mesh(restOnFace(geometry), material);
+    onMesh?.(mesh);
     form.add(mesh, new LineSegments(new EdgesGeometry(mesh.geometry, 1), edgeMaterial));
     for (const x of [-eyeSpread, eyeSpread]) {
-      const spot = frontSurface(mesh, x, eyeHeight);
+      const spot = frontSurface(mesh, form, x, eyeHeight);
       if (spot) addEye(form, spot.point, spot.normal, size);
     }
     return form;
@@ -256,58 +276,126 @@ export function buildHeroMesh(theme: Theme): HeroView {
     addEye(sphereAgain, direction.clone().multiplyScalar(RADIUS).setY(RADIUS + direction.y * RADIUS), direction);
   }
 
+  // --- The parts you can customise (levels 9 to 11) -------------------------
+  // Each of the five parts has its OWN material, so one can be recoloured
+  // without the others, and the level 9 figure and the level 10 figure share
+  // them (a red head stays red as he grows). A material with a null fill wears
+  // the theme's body colour; otherwise a bought colour or a gradient.
+  const partMaterial = {} as Record<PartId, MeshStandardMaterial>;
+  const partMeshes = {} as Record<PartId, Mesh[]>;
+  const pieces = {} as Record<PartId, ShapedPiece[]>;
+  for (const part of PART_IDS) {
+    partMaterial[part] = new MeshStandardMaterial({ color: theme.hero.body, roughness: 0.55, metalness: 0.05 });
+    partMeshes[part] = [];
+    pieces[part] = [];
+  }
+  let look: Look = defaultLook();
+  let themeBody = theme.hero.body;
+  const wornShapes: Record<PartId, ShapeId> = { ...DEFAULT_SHAPES };
+
+  /** Put a fill (theme colour, solid colour or gradient) on every mesh of a part. */
+  const paintPart = (part: PartId): void => {
+    const id = look.fills[part];
+    const fill = id ? fillById(id) : undefined;
+    const material = partMaterial[part];
+    if (fill?.kind === 'gradient') {
+      material.vertexColors = true;
+      material.color.set(0xffffff); // the vertex colours supply all the colour
+      for (const mesh of partMeshes[part]) paintGradient(mesh.geometry, fill.top, fill.bottom);
+    } else {
+      material.vertexColors = false;
+      material.color.set(fill?.kind === 'colour' ? fill.hex : themeBody);
+    }
+    material.needsUpdate = true; // vertexColors changes the shader, so rebuild it
+  };
+
   // --- Level 9: a spinning octahedron head on a dodecahedron body -----------
   // The head turns round the vertical axis all the time (see `sync`). Eyes
   // would spin out of sight, so they stay on the body, which keeps facing the
-  // way he walks.
+  // way he walks. It uses the same head and body materials as the figure.
   const spinner = new Group();
-  const spinnerBody = makePolyhedron(new DodecahedronGeometry(0.4), 0.52, 0.13, 0.8);
+  const spinnerBody = makePolyhedron(new DodecahedronGeometry(0.4), 0.52, 0.13, 0.8, partMaterial.body, (mesh) =>
+    partMeshes.body.push(mesh),
+  );
   const spinnerHeadSpin = new Group(); // the part that turns
-  const spinnerHead = solid(new OctahedronGeometry(0.2), bodyMaterial, edgeMaterial);
+  const spinnerHead = solid(new OctahedronGeometry(0.2), partMaterial.head, edgeMaterial);
+  partMeshes.head.push(spinnerHead.children[0] as Mesh);
   spinnerHead.position.y = 0.88;
   spinnerHeadSpin.add(spinnerHead);
   spinner.add(spinnerBody, spinnerHeadSpin);
 
   // --- Levels 10 and 11: the full figure ------------------------------------
-  // Built from the same solids: icosahedron body, octahedron shoulders, cube
-  // hands, a sphere head, and legs of two cubes each. Arms and legs hang from
-  // pivot groups at the shoulder and hip, so rotating a pivot swings the whole
-  // limb (a "scene graph" at work: children move with their parent).
+  // Built from five kinds of part: an icosahedron body, a sphere head,
+  // octahedron shoulders, cube hands and legs of two cubes each (until he
+  // buys other shapes: see setLook). Arms and legs hang from pivot groups at
+  // the shoulder and hip, so rotating a pivot swings the whole limb (a "scene
+  // graph" at work: children move with their parent).
+  //
+  // Every piece is built by `makePiece`: a mesh and its outline, scaled so its
+  // HEIGHT is a fixed number whatever the shape, which means swapping a cube
+  // for a dodecahedron never moves anything else.
   const figure = new Group();
   const CUBE = 0.2;
   const HIP = CUBE * 2; // legs are two cubes tall
-  const figureBodyGeometry = restOnFace(new IcosahedronGeometry(0.36));
-  const figureBody = solid(figureBodyGeometry, bodyMaterial, edgeMaterial);
-  figureBody.position.y = HIP;
+  const BODY_HEIGHT = 0.57;
+  const HEAD_HEIGHT = 0.34;
+  const SHOULDER_HEIGHT = 0.18;
+  const HAND_HEIGHT = 0.13;
+  const makePiece = (part: PartId, height: number): Group => {
+    const geometry = shapeGeometry(DEFAULT_SHAPES[part], height);
+    const mesh = new Mesh(geometry, partMaterial[part]);
+    const edges = new LineSegments(new EdgesGeometry(geometry, 1), edgeMaterial);
+    edges.visible = DEFAULT_SHAPES[part] !== 'sphere'; // a sphere's outline would be a mesh of lines
+    partMeshes[part].push(mesh);
+    pieces[part].push({ mesh, edges, height });
+    const group = new Group();
+    group.add(mesh, edges);
+    return group;
+  };
+  const figureBody = makePiece('body', BODY_HEIGHT);
+  figureBody.position.y = HIP + BODY_HEIGHT / 2;
   figure.add(figureBody);
-  const figureTop = HIP + (figureBodyGeometry.boundingBox?.max.y ?? 0.7);
-  const makeLimb = (x: number, y: number, parts: Array<[BufferGeometry, number]>): Group => {
+  const figureTop = HIP + BODY_HEIGHT;
+  const makeLimb = (x: number, y: number, parts: Array<[PartId, number, number]>): Group => {
     const pivot = new Group();
     pivot.position.set(x, y, 0);
-    for (const [geometry, down] of parts) {
-      const part = solid(geometry, bodyMaterial, edgeMaterial);
-      part.position.y = -down;
-      pivot.add(part);
+    for (const [part, height, down] of parts) {
+      const piece = makePiece(part, height);
+      piece.position.y = -down;
+      pivot.add(piece);
     }
     return pivot;
   };
-  const cubeGeometry2 = new BoxGeometry(CUBE, CUBE, CUBE);
-  const legLeft = makeLimb(-0.14, HIP, [[cubeGeometry2, CUBE / 2], [cubeGeometry2, CUBE * 1.5]]);
-  const legRight = makeLimb(0.14, HIP, [[cubeGeometry2, CUBE / 2], [cubeGeometry2, CUBE * 1.5]]);
+  const legPieces: Array<[PartId, number, number]> = [
+    ['legs', CUBE, CUBE / 2],
+    ['legs', CUBE, CUBE * 1.5],
+  ];
+  const legLeft = makeLimb(-0.14, HIP, legPieces);
+  const legRight = makeLimb(0.14, HIP, legPieces);
   const shoulderY = figureTop - 0.2;
-  const shoulderGeometry = new OctahedronGeometry(0.1);
-  const handGeometry = new BoxGeometry(0.13, 0.13, 0.13);
-  const armLeft = makeLimb(-0.42, shoulderY, [[shoulderGeometry, 0], [handGeometry, 0.3]]);
-  const armRight = makeLimb(0.42, shoulderY, [[shoulderGeometry, 0], [handGeometry, 0.3]]);
-  const HEAD_RADIUS = 0.17;
-  const headMesh = new Mesh(new SphereGeometry(HEAD_RADIUS, 20, 14), bodyMaterial);
-  headMesh.position.y = figureTop + HEAD_RADIUS * 0.7;
+  const armPieces: Array<[PartId, number, number]> = [
+    ['shoulders', SHOULDER_HEIGHT, 0],
+    ['hands', HAND_HEIGHT, 0.3],
+  ];
+  const armLeft = makeLimb(-0.42, shoulderY, armPieces);
+  const armRight = makeLimb(0.42, shoulderY, armPieces);
   const head = new Group();
-  head.add(headMesh);
-  for (const x of [-0.07, 0.07]) {
-    const direction = new Vector3(x / HEAD_RADIUS, 0.12, 1).normalize();
-    addEye(head, direction.clone().multiplyScalar(HEAD_RADIUS).add(headMesh.position), direction, 0.7);
-  }
+  const headPiece = makePiece('head', HEAD_HEIGHT);
+  const HEAD_CENTRE = figureTop + HEAD_HEIGHT * 0.35;
+  headPiece.position.y = HEAD_CENTRE;
+  const eyes = new Group();
+  head.add(headPiece, eyes);
+  /** (Re)place the two eyes on the front of whatever shape the head is now. */
+  const placeEyes = (): void => {
+    eyes.clear();
+    const headMesh = pieces.head[0]?.mesh;
+    if (!headMesh) return;
+    for (const x of [-0.2 * HEAD_HEIGHT, 0.2 * HEAD_HEIGHT]) {
+      const spot = frontSurface(headMesh, head, x, HEAD_CENTRE + 0.06 * HEAD_HEIGHT);
+      if (spot) addEye(eyes, spot.point, spot.normal, 0.7);
+    }
+  };
+  placeEyes();
   figure.add(legLeft, legRight, armLeft, armRight, head);
   // Which limbs swing as he walks (`sync` reads this).
   const limbs = { legLeft, legRight, armLeft, armRight };
@@ -435,7 +523,28 @@ export function buildHeroMesh(theme: Theme): HeroView {
       shadow.scale.setScalar((1 - (hop / HOP_HEIGHT) * 0.2) / (1 + Math.max(0, height) * 0.8));
     },
 
+    setLook(next) {
+      look = next;
+      for (const part of PART_IDS) {
+        const shape = next.shapes[part];
+        if (shape !== wornShapes[part]) {
+          wornShapes[part] = shape;
+          for (const piece of pieces[part]) {
+            piece.mesh.geometry.dispose();
+            piece.edges.geometry.dispose();
+            piece.mesh.geometry = shapeGeometry(shape, piece.height);
+            piece.edges.geometry = new EdgesGeometry(piece.mesh.geometry, 1);
+            piece.edges.visible = shape !== 'sphere';
+          }
+          if (part === 'head') placeEyes();
+        }
+        paintPart(part); // after any shape change, because gradients live in the geometry
+      }
+    },
+
     setTheme(next) {
+      themeBody = next.hero.body;
+      for (const part of PART_IDS) paintPart(part);
       bodyMaterial.color.set(next.hero.body);
       shellMaterial.color.set(next.hero.body);
       edgeMaterial.color.set(next.edge);
@@ -485,12 +594,89 @@ const looker = new Raycaster();
  * where it first hits. The hit point and the face's normal say where an eye
  * can sit flat on the surface, whatever the shape.
  */
-function frontSurface(mesh: Mesh, x: number, y: number): { point: Vector3; normal: Vector3 } | null {
-  mesh.updateWorldMatrix(true, false);
-  looker.set(new Vector3(x, y, 5), new Vector3(0, 0, -1));
+function frontSurface(
+  mesh: Mesh,
+  frame: Group,
+  x: number,
+  y: number,
+): { point: Vector3; normal: Vector3 } | null {
+  // (x, y) are in the `frame` group's own coordinates. Once the hero is in the
+  // scene the frame has been moved, turned and squashed, so convert the ray to
+  // world space for the raycaster and the hit point back again.
+  frame.updateWorldMatrix(true, true);
+  const origin = new Vector3(x, y, 5).applyMatrix4(frame.matrixWorld);
+  const direction = new Vector3(0, 0, -1).transformDirection(frame.matrixWorld);
+  looker.set(origin, direction);
   const hit = looker.intersectObject(mesh, false)[0];
   if (!hit?.face) return null;
-  return { point: hit.point.clone(), normal: hit.face.normal.clone() };
+  return { point: frame.worldToLocal(hit.point.clone()), normal: hit.face.normal.clone() };
+}
+
+/** A piece of the customisable figure: its mesh, outline and fixed height. */
+interface ShapedPiece {
+  readonly mesh: Mesh;
+  readonly edges: LineSegments;
+  readonly height: number;
+}
+
+/**
+ * A geometry for one of the five shapes, centred on the origin and scaled so
+ * it is exactly `height` tall. Solids with flat faces stand on a face, as the
+ * level 5 to 7 bodies do (restOnFace); the cube and sphere already do.
+ */
+function shapeGeometry(shape: ShapeId, height: number): BufferGeometry {
+  let geometry: BufferGeometry;
+  switch (shape) {
+    case 'cube':
+      geometry = new BoxGeometry(1, 1, 1);
+      break;
+    case 'sphere':
+      geometry = new SphereGeometry(0.5, 20, 14);
+      break;
+    case 'octahedron':
+      geometry = restOnFace(new OctahedronGeometry(0.5));
+      break;
+    case 'dodecahedron':
+      geometry = restOnFace(new DodecahedronGeometry(0.5));
+      break;
+    case 'icosahedron':
+      geometry = restOnFace(new IcosahedronGeometry(0.5));
+      break;
+  }
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox as { min: Vector3; max: Vector3 };
+  geometry.translate(-(box.min.x + box.max.x) / 2, -(box.min.y + box.max.y) / 2, -(box.min.z + box.max.z) / 2);
+  const scale = height / (box.max.y - box.min.y);
+  geometry.scale(scale, scale, scale);
+  geometry.computeBoundingBox();
+  return geometry;
+}
+
+const colourLow = new Color();
+const colourHigh = new Color();
+
+/**
+ * Colour a geometry with a fade from `bottom` (its lowest point) to `top` (its
+ * highest). Each corner ("vertex") of the shape gets its own colour and the
+ * graphics card blends smoothly between them across each face: that is all a
+ * gradient is. The colours are stored in a `color` attribute, which the
+ * material uses when its `vertexColors` setting is on.
+ */
+function paintGradient(geometry: BufferGeometry, top: string, bottom: string): void {
+  geometry.computeBoundingBox();
+  const box = geometry.boundingBox as { min: Vector3; max: Vector3 };
+  const span = Math.max(1e-6, box.max.y - box.min.y);
+  const position = geometry.getAttribute('position');
+  const colours = new Float32Array(position.count * 3);
+  colourLow.set(bottom);
+  colourHigh.set(top);
+  const mixed = new Color();
+  for (let i = 0; i < position.count; i++) {
+    const t = (position.getY(i) - box.min.y) / span;
+    mixed.copy(colourLow).lerp(colourHigh, t);
+    colours.set([mixed.r, mixed.g, mixed.b], i * 3);
+  }
+  geometry.setAttribute('color', new Float32BufferAttribute(colours, 3));
 }
 
 /** The direction a triangle faces: the cross product of two of its edges. */

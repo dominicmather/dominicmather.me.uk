@@ -100,3 +100,17 @@ test('the highest level reached round-trips, and saves without it still load', (
   assert.deepEqual(decodeSave(encodeSave(withHighest), shape), withHighest);
   assert.equal(decodeSave(encodeSave(good), shape)?.highest, undefined);
 });
+
+test('the look and owned items round-trip, and a messy look is cleaned on load', () => {
+  const withLook: SaveData = {
+    ...good,
+    owned: ['cherry'],
+    look: { fills: { head: 'cherry', body: null, shoulders: null, hands: null, legs: null }, shapes: { head: 'cube', body: 'icosahedron', shoulders: 'octahedron', hands: 'cube', legs: 'cube' } },
+  };
+  assert.deepEqual(decodeSave(encodeSave(withLook), shape)?.look, withLook.look);
+  assert.deepEqual(decodeSave(encodeSave(withLook), shape)?.owned, ['cherry']);
+  const messy = JSON.stringify({ ...good, owned: ['cherry', 'bogus'], look: { fills: { head: 'bogus' } } });
+  const loaded = decodeSave(messy, shape);
+  assert.deepEqual(loaded?.owned, ['cherry']);
+  assert.equal(loaded?.look?.fills.head, null);
+});

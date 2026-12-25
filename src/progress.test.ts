@@ -101,3 +101,16 @@ test('highest follows him up, and an old save (no highest) still works', () => {
   assert.equal(progress.level, 5);
   assert.equal(progress.highest, 5);
 });
+
+test('spending takes bits, never more than he has, and tells listeners', () => {
+  const progress = new Progress();
+  const heard: number[][] = [];
+  progress.onSpend((bits, spent) => heard.push([bits, spent]));
+  progress.restore(100, [], []);
+  assert.equal(progress.spend(30), 30);
+  assert.equal(progress.bits, 70);
+  assert.equal(progress.spend(1000), 70, 'never more than he has');
+  assert.equal(progress.bits, 0);
+  assert.equal(progress.spend(5), 0);
+  assert.deepEqual(heard, [[70, 30], [0, 70]]);
+});
