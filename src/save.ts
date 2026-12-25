@@ -7,8 +7,8 @@
 // list; it is simply ignored.)
 //
 //   { version, bits, level, highest, collected: [ids], glitches: [ids], hero: {x, z} }
-// (`level` and `glitches` were added in M7 and `highest` in M8; saves without
-// them still load.)
+// (`level` and `glitches` were added in M7, `highest` in M8 and `owned` and
+// `look` in M9; saves without them still load.)
 //
 // Three habits make a save file safe to depend on:
 //
@@ -22,6 +22,7 @@
 //
 // The key includes the seed and size, so `?seed=volcano` has its own save.
 
+import { sanitiseLook, sanitiseOwned, type Look } from './customise.ts';
 import { MAX_LEVEL } from './levels.ts';
 import type { TextStore } from './themeStore.ts';
 
@@ -34,6 +35,10 @@ export interface SaveData {
   readonly level?: number;
   /** The highest level he has ever reached (M8), which decides the level 8 floor. */
   readonly highest?: number;
+  /** The colours, gradients and shapes he has bought (M9). Unknown ids are dropped on load. */
+  readonly owned?: readonly string[];
+  /** How he looks now (M9). Anything unrecognised becomes the default on load. */
+  readonly look?: Look;
   /** Ids of glitches already used up (M7). */
   readonly glitches: readonly number[];
   /** Ids of collectibles already picked up. */
@@ -91,6 +96,8 @@ export function decodeSave(text: string | null | undefined, shape: WorldShape): 
     bits: data.bits,
     ...(level === undefined ? {} : { level }),
     ...(highest === undefined ? {} : { highest }),
+    ...(data.owned === undefined ? {} : { owned: sanitiseOwned(data.owned) }),
+    ...(data.look === undefined ? {} : { look: sanitiseLook(data.look) }),
     glitches: [...new Set(glitches as number[])],
     collected: [...new Set(data.collected as number[])],
     hero: { x, z },
