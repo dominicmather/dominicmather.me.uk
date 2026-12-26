@@ -3,7 +3,7 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M9, "Customise". A small pink tetrahedron walks and jumps round a
+**Status:** M10, "Sound". A small pink tetrahedron walks and jumps round a
 big wrapping world of blocky hills, valleys, rippling water and snowy peaks
 built from a seed (the same seed always makes the same land), in a dark glowing
 "Grid night" look or a bright "Toy-box day" look. Spinning Platonic solids
@@ -31,6 +31,7 @@ levels.
 | B          | E                    | round green **B** button, bottom | Turn the view clockwise (curved arrow) |
 | X          | X                    | round blue **X** button, left| Use the machine        |
 | Y          | Y                    | round yellow **Y** button, top | Jump (about 8 levels high) |
+| Sound      | M                    | speaker button, top right (under Select on touch) | Sound on / off |
 | Select     | Shift    | small half-moon button, top right | Switch night / day (from level 6 also follow / oppose the clock) |
 | Start      | Enter    | (later)             | Pause, later               |
 
@@ -143,6 +144,8 @@ words, with experiments to try.
 - [`docs/09-customise.md`](docs/09-customise.md): gradients as vertex colours,
   per-part materials, swapping shapes at a fixed size, spending rules, and
   making the machine solid by wrapping the map.
+- [`docs/10-sound.md`](docs/10-sound.md): synthesised music and effects with
+  Web Audio, a scale that has no wrong notes, and the autoplay rules.
 - [`docs/06-collect.md`](docs/06-collect.md): hash-placed collectibles, the
   purse, and saving to `localStorage`.
 - [`docs/glossary.md`](docs/glossary.md): frontend and 3D terms, with
@@ -162,7 +165,7 @@ words, with experiments to try.
 | M7 | Levels                     | Direction levels, hero shapes, jump, setbacks (done) |
 | M8 | Body evolution             | Levels 5 to 11, the figure, clock theme modes (done) |
 | M9 | Customise                  | The machine, colours, gradients, shapes (done)    |
-| M10| Sound and polish           | Music, effects, big touch controls                |
+| M10| Sound and polish           | Music, effects, mute button (done)                |
 | M11| Tidying up (provisional)   | Clean-up, and a fresh look at keyboard mappings and layouts once every button and feature exists |
 
 **Planned follow-up (with M7):** replace the fixed step-up limit

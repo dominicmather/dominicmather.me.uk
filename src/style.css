@@ -555,3 +555,56 @@ canvas {
     animation: none;
   }
 }
+
+/* --- M10: the sound button (src/audio/soundButton.ts) --------------------- */
+
+.sound-button {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  width: var(--circle);
+  height: var(--circle);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--button-line);
+  background: var(--button-fill);
+  color: var(--button-line);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 5;
+}
+
+.sound-button:active {
+  background: var(--button-pressed);
+}
+
+.sound-button svg {
+  width: 55%;
+  height: 55%;
+}
+
+/* Muted: the wave lines fade and a slash is drawn across. */
+.sound-button.is-muted svg {
+  opacity: 0.55;
+}
+
+.sound-button.is-muted::after {
+  content: '';
+  position: absolute;
+  width: 62%;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(-45deg);
+}
+
+/* On a touch screen the theme button already sits top right, so sound goes just under it. */
+@media (pointer: coarse) {
+  .sound-button {
+    top: calc(16px + var(--circle) + 10px + env(safe-area-inset-top));
+  }
+}
