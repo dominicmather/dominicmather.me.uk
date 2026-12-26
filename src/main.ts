@@ -17,6 +17,7 @@
  *   E (on-screen A button)  : swing the view round to the right
  *   Q (on-screen B button)  : swing the view round to the left
  *   X                       : use the machine when standing next to it (level 9 and up)
+ *   M (speaker button)      : sound on / off
  *   Shift (half-moon button): switch night / day (and, from level 6, follow / oppose the clock)
  *
  * M6 adds spinning Platonic-solid collectibles (worth their face count in
@@ -51,6 +52,9 @@ import './style.css';
 
 import { Vector3, WebGLRenderer } from 'three';
 
+import { AudioEngine } from './audio/engine.ts';
+import { buyTune, collectChime, levelDownTune, levelUpTune } from './audio/notes.ts';
+import { addSoundButton } from './audio/soundButton.ts';
 import { Hero, HERO_HALF_SIZE, JUMPABLE_RISE } from './hero/hero.ts';
 import { buildHeroMesh } from './hero/heroMesh.ts';
 import { addHud } from './hud.ts';
@@ -175,6 +179,15 @@ document.documentElement.dataset.mode = mode;
 
 const { scene, floor, setTheme: setStageTheme } = buildStage(theme);
 
+// --- Sound (M10) -----------------------------------------------------------------
+// Browsers only allow sound after a tap or key press, so the engine wakes on the
+// first one. The music's mood follows the look: night is slow and low, day brighter.
+const audio = new AudioEngine(store, seed, theme.id === 'day' ? 'day' : 'night');
+for (const kind of ['pointerdown', 'keydown'] as const) {
+  window.addEventListener(kind, () => audio.unlock(), { capture: true });
+}
+document.addEventListener('visibilitychange', () => audio.setHidden(document.visibilityState === 'hidden'));
+
 // --- Collectibles and the purse (M6) ---------------------------------------
 // Collectibles appear only in the biggest walkable region of the FULL world, so
 // every one can be reached on foot. (Computed once: a flood fill of the map.)
@@ -254,6 +267,7 @@ const input = new Input();
 function switchTheme(next: Theme): void {
   theme = next;
   document.documentElement.dataset.theme = theme.id;
+  audio.setMood(theme.id === 'day' ? 'day' : 'night');
   setStageTheme(theme);
   heroView.setTheme(theme);
   machine.setTheme(theme);
@@ -261,6 +275,7 @@ function switchTheme(next: Theme): void {
   chunks.setTheme(theme); // rebuilt in the new colours on the next update()
 }
 input.on('Select', () => {
+  audio.play([76, 69], { step: 0.08, length: 0.25, gain: 0.3 });
   mode = nextMode(mode, highestLevel);
   document.documentElement.dataset.mode = mode;
   rememberMode(mode, store);
@@ -285,12 +300,17 @@ input.on('B', () => {
   else rig.turnAnticlockwise();
 });
 input.on('Y', () => {
-  if (!ui.isOpen) hero.jump();
+  if (ui.isOpen) return;
+  if (!hero.airborne) audio.slide(60, 72, 0.16, 0.3); // a small rising bloop
+  hero.jump();
 });
 input.on('X', () => {
   if (ui.isOpen || !machineNear) return;
   if (machineWorks(progress.level)) ui.open();
-  else machine.nudge(); // level 8: it shows what it wants, but is not ready yet
+  else {
+    machine.nudge();
+    audio.slide(52, 45, 0.25, 0.35, 'sine'); // a polite low "not yet"
+  } // level 8: it shows what it wants, but is not ready yet
 });
 input.on('Start', () => ui.close());
 // Walking is not an event but a held state: each frame the loop asks the input
@@ -298,6 +318,7 @@ input.on('Start', () => ui.close());
 // Select (themes, M5) and Start (pause, later) have no job yet.
 
 addTouchButtons(container, input);
+addSoundButton(document.body, audio);
 
 const hud = addHud(document.body);
 const showHud = (effect?: 'gain' | 'loss' | 'level'): void =>
@@ -306,6 +327,9 @@ showHud();
 progress.onCollect(() => showHud('gain'));
 progress.onDrain(() => showHud('loss'));
 progress.onSpend(() => showHud('loss'));
+progress.onCollect((_bits, gained) => audio.play(collectChime(gained), { step: 0.07, length: 0.4, gain: 0.4 }));
+progress.onDrain(() => audio.slide(64, 55, 0.35, 0.3, 'sine')); // a soft sigh, never a buzz
+progress.onSpend(() => audio.play(buyTune(), { type: 'triangle', step: 0.06, length: 0.3, gain: 0.35 }));
 
 // --- The customise panel (M9) ---------------------------------------------------
 let machineNear = false;
@@ -330,7 +354,10 @@ const ui = addCustomiseUi(document.body, {
     }
     return result;
   },
-  onToggle: setPanelView,
+  onToggle(open: boolean) {
+    setPanelView(open);
+    audio.play(open ? [67, 74] : [74, 67], { step: 0.06, length: 0.2, gain: 0.3 });
+  },
 });
 // Spending changes what he can afford, so redraw an open panel.
 progress.onSpend(() => ui.refresh());
@@ -344,7 +371,12 @@ progress.onLevel((level, previous) => {
     hero.setAngles(anglesForLevel(level));
   }
   heroView.setLevel(level, true);
-  if (machineAppears(highestLevel) && !machine.shown) machine.appear(true);
+  if (level > previous) audio.play(levelUpTune(level), { type: 'triangle', step: 0.11, length: 0.5, gain: 0.5 });
+  else audio.play(levelDownTune(), { step: 0.18, length: 0.6, gain: 0.3 });
+  if (machineAppears(highestLevel) && !machine.shown) {
+    machine.appear(true);
+    audio.slide(40, 76, 0.9, 0.35, 'sine'); // a rising swell as it pops up
+  }
   if (ui.isOpen) {
     if (machineWorks(level)) ui.refresh();
     else ui.close(); // dropped below level 9 while shopping: just close it
@@ -538,6 +570,7 @@ if (params.has('debug')) {
     progress,
     glitches,
     celebration,
+    audio,
     field,
     wardrobe,
     machine,
