@@ -48,3 +48,17 @@ test("the machine's tile blocks the hero only while the machine is active", () =
   assert.equal(map.size, world.size);
   assert.ok(MACHINE_REACH > 1);
 });
+
+test('the beacon blinks faster the nearer he is, between its two limits', async () => {
+  const { beaconPeriod, BEACON_FASTEST, BEACON_SLOWEST, BEACON_FAR, MACHINE_REACH } = await import('./machine.ts');
+  assert.equal(beaconPeriod(0), BEACON_FASTEST);
+  assert.equal(beaconPeriod(MACHINE_REACH), BEACON_FASTEST);
+  assert.equal(beaconPeriod(BEACON_FAR), BEACON_SLOWEST);
+  assert.equal(beaconPeriod(500), BEACON_SLOWEST);
+  let last = 0;
+  for (let d = 0; d <= BEACON_FAR; d += 1.5) {
+    const p = beaconPeriod(d);
+    assert.ok(p >= last);
+    last = p;
+  }
+});

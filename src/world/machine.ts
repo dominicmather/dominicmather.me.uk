@@ -116,3 +116,21 @@ export class MachineBlockedMap implements TileSource {
     return this.inner.wraps;
   }
 }
+
+/**
+ * The X button as a proximity beacon (like a metal detector's beeps): once the
+ * machine works (level 9 and up) the X button blinks, quickly when he is close
+ * and slowly when he is far. This is the time for one full blink, in seconds,
+ * for a given distance to the machine in world units.
+ *
+ * It is a straight line between two ends: 0.2 s at or inside the machine's
+ * reach (fast flicker) up to 2 s at 30 units or more (a lazy pulse).
+ */
+export const BEACON_FASTEST = 0.2;
+export const BEACON_SLOWEST = 2;
+export const BEACON_FAR = 30;
+
+export function beaconPeriod(distance: number): number {
+  const t = Math.min(Math.max((distance - MACHINE_REACH) / (BEACON_FAR - MACHINE_REACH), 0), 1);
+  return BEACON_FASTEST + t * (BEACON_SLOWEST - BEACON_FASTEST);
+}

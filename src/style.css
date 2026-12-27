@@ -608,3 +608,15 @@ canvas {
     top: calc(16px + var(--circle) + 10px + env(safe-area-inset-top));
   }
 }
+
+/* --- The X button as a proximity beacon (see updateBeacon in main.ts) ------- */
+/* `visibility: hidden` keeps its place in the pad grid, so nothing shifts. */
+.touch-button-x.is-hidden {
+  visibility: hidden;
+}
+
+/* A blink: filled with its colour while "lit", plain while not. */
+.touch-button-x.is-lit {
+  background: color-mix(in srgb, var(--pad-colour) 45%, transparent);
+  box-shadow: 0 0 14px var(--pad-colour);
+}
