@@ -44,7 +44,7 @@ Chunky blocks with crisp edge outlines and (mostly) flat shading, a hero built f
 | Blocks | Dark with glowing outlines | Saturated primaries, soft shadows |
 | Collectibles | Glowing Platonic solids | Candy-coloured Platonic solids |
 
-Theme options grow with the hero's level. He starts with just the two looks above, which Select switches between. At a later level (proposed: level 6) two more modes unlock, both tied to the day and night cycle: follow it (dark at night, light by day) or oppose it (dark by day, light at night). The cycle follows the player's own clock.
+Theme options grow with the hero's level. He starts with just the two looks above, which Select switches between. At a later level (level 5) two more modes unlock, both tied to the day and night cycle: follow it (dark at night, light by day) or oppose it (dark by day, light at night). The cycle follows the player's own clock.
 
 ## The world
 
