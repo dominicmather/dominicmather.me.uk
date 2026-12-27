@@ -72,7 +72,7 @@ import { clearGame, loadGame, saveGame } from './save.ts';
 import type { Theme } from './theme.ts';
 import { CLOCK_MODES_LEVEL, nextMode, themeForMode, type ThemeMode } from './themeMode.ts';
 import { browserStore, chooseInitialMode, rememberMode } from './themeStore.ts';
-import { MACHINE_REACH, MachineBlockedMap, findMachineSite } from './world/machine.ts';
+import { MACHINE_REACH, MachineBlockedMap, beaconPeriod, findMachineSite } from './world/machine.ts';
 import { buildMachineMesh } from './world/machineMesh.ts';
 import { ChunkManager } from './world/chunkManager.ts';
 import { CollectibleField } from './world/collectibles.ts';
@@ -473,6 +473,22 @@ function touchGlitches(): void {
   }
 }
 
+// --- The X button as a beacon -----------------------------------------------------
+// Hidden until the machine works (level 9). Then it blinks: fast when he is near,
+// slow when far (beaconPeriod in world/machine.ts), and stays lit when he is
+// close enough to press it. `phase` counts blinks (one whole number = one blink).
+const xButton = document.querySelector<HTMLElement>('.touch-button-x');
+let beaconPhase = 0;
+xButton?.classList.add('is-hidden'); // hidden from the very first frame
+function updateBeacon(dt: number, distance: number, active: boolean): void {
+  if (!xButton) return;
+  xButton.classList.toggle('is-hidden', !active);
+  if (!active) return;
+  const near = machineNear;
+  if (!near) beaconPhase += dt / beaconPeriod(distance);
+  xButton.classList.toggle('is-lit', near || beaconPhase % 1 < 0.5);
+}
+
 /** Place the machine, switch on its solidity, and work out whether he is next to it. */
 function updateMachine(dt: number): void {
   const size = world.size;
@@ -490,7 +506,8 @@ function updateMachine(dt: number): void {
   machine.setNear(machineNear);
   machine.update(dt);
   const level = progress.level;
-  ui.setPrompt(!machineNear ? 'hidden' : machineWorks(level) ? 'ready' : 'short');
+  updateBeacon(dt, Math.sqrt(dx * dx + dz * dz), shown && machine.shown && machineWorks(level) && !ui.isOpen);
+  ui.setPrompt(machineNear && machineWorks(level) ? 'ready' : 'hidden'); // X stays hidden until level 9
 }
 
 function update(dt: number): void {

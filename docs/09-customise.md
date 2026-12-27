@@ -69,3 +69,14 @@ B, Start, Escape and the big tick close it.
 X (key or blue button): use the machine when standing next to it. A small pill
 at the top shows when he is near (X and a diamond when it works, X and L9 when
 it is not ready yet).
+
+## The X button as a beacon (tweak)
+
+On a touch screen the X button is hidden until level 9, when the machine works.
+Then it blinks like a metal detector: slowly (2 s per blink) from 30 or more
+tiles away, faster as he walks closer (down to 0.2 s), and stays lit once he is
+within reach and can press it. `beaconPeriod(distance)` in `src/world/machine.ts`
+is a straight-line blend between those limits and is unit tested; `updateBeacon`
+in `main.ts` counts blinks with a phase that advances by `dt / period` each
+frame, so the speed changes smoothly with no jumps. The X key still works at
+any level (at level 8 it makes the machine wobble).
