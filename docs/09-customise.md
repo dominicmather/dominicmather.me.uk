@@ -87,13 +87,18 @@ Three little chevrons orbit the level circle, drawn in one SVG laid over it
 heading* (degrees clockwise from up the screen, the same numbers the walking
 code uses).
 
-- **Red, outside the ring (level 7):** world north (-z). Its heading is
+- **Red, innermost of the three, just outside the yellow ring (level 7):** world north (-z). Its heading is
   `worldDirectionToHeading(0, -1, cameraYaw)`, so it always points the same
   way in the world and swings round the circle as the view turns.
-- **Blue, just inside the disc (level 7):** `hero.facing`, already a screen
+- **Blue, in the middle (level 7):** `hero.facing`, already a screen
   heading, so it shows which way he faces on the screen.
-- **Green, innermost (level 8):** the heading of the machine's direction (the
+- **Green, outermost (level 8):** the heading of the machine's direction (the
   nearest copy across the world's seam), also via `worldDirectionToHeading`.
+
+All three orbit outside the ring, 5 SVG units apart. They reach about 0.76 of
+the circle's box from its centre, more room than the screen corner leaves, so
+once the compass exists the level circle slides in right and down by just
+enough (CSS `.hud.has-compass`) to keep the outermost chevron on screen.
 
 `worldDirectionToHeading` is the inverse of `screenHeadingToWorld`: if a world
 direction is (sin a, -cos a) with a = heading - yaw, then a = atan2(x, -z) and

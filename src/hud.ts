@@ -125,9 +125,11 @@ export function addHud(parent: HTMLElement): Hud {
   compass.setAttribute('class', 'hud-compass');
   compass.setAttribute('viewBox', '0 0 64 64');
   compass.setAttribute('aria-hidden', 'true');
-  const north = makeChevron('hud-chevron-north', 36.5, 4.5);
-  const facing = makeChevron('hud-chevron-facing', 23.5, 4);
-  const machine = makeChevron('hud-chevron-machine', 18, 3.5);
+  // All three orbit OUTSIDE the yellow ring (its outer edge is 31.5 units out):
+  // red nearest, then blue, then green outermost, 5 units apart.
+  const north = makeChevron('hud-chevron-north', 36, 3.5);
+  const facing = makeChevron('hud-chevron-facing', 41, 3.5);
+  const machine = makeChevron('hud-chevron-machine', 46, 3.5);
   compass.append(north.group, facing.group, machine.group);
   for (const chevron of [north, facing, machine]) chevron.group.setAttribute('visibility', 'hidden');
   ring.append(svg, disc, compass);
@@ -139,6 +141,8 @@ export function addHud(parent: HTMLElement): Hud {
 
   return {
     setCompass(state): void {
+      // Make room for the orbits at the screen edge (see .hud.has-compass in style.css).
+      box.classList.toggle('has-compass', state.compass);
       north.group.setAttribute('visibility', state.compass ? 'visible' : 'hidden');
       facing.group.setAttribute('visibility', state.compass ? 'visible' : 'hidden');
       north.turn(state.north);

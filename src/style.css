@@ -650,3 +650,19 @@ canvas {
 .hud-chevron-machine .hud-chevron-line {
   stroke: var(--pad-b);
 }
+
+/* The three chevrons orbit outside the ring and reach about 0.76 of the box
+   from its centre. The level circle sits near the screen corner, so once the
+   compass exists the whole circle slides in just far enough (right and down)
+   for the outermost chevron to stay on screen. (0.474 and 0.333 of a circle,
+   minus the margins it already has, come from that reach; see docs/09.) */
+.hud {
+  transition: transform 0.4s ease-out;
+}
+
+.hud.has-compass {
+  transform: translate(
+    max(0px, calc(var(--circle) * 0.474 - 14px)),
+    max(0px, calc(var(--circle) * 0.333 - 12px))
+  );
+}
