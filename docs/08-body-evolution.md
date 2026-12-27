@@ -1,13 +1,13 @@
 # M8: Body evolution
 
 **Goal:** the hero grows through all eleven levels, with a new body at each, and
-the day and night modes that follow the clock unlock at level 6.
+the day and night modes that follow the clock unlock at level 5.
 
 **Done when:** each form appears at its level and morphs smoothly into the next.
 Checked in a headless browser: bits climb through levels 2 to 11; exactly one
 body is visible at a time; setbacks from level 9 or above set him down at level
 8 and never lower, even with an empty purse; that floor survives a reload; Select
-cycles night, day, follow, oppose once level 6 has been reached; follow and
+cycles night, day, follow, oppose once level 5 has been reached; follow and
 oppose give the right look at noon and at 22:00; no console errors.
 
 ## The levels

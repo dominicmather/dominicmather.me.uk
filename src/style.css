@@ -609,9 +609,9 @@ canvas {
   }
 }
 
-/* --- The X button as a proximity beacon (see updateBeacon in main.ts) ------- */
+/* --- Controls that unlock with levels (updateControls in main.ts; levels in features.ts) --- */
 /* `visibility: hidden` keeps its place in the pad grid, so nothing shifts. */
-.touch-button-x.is-hidden {
+.touch-button.is-hidden {
   visibility: hidden;
 }
 
@@ -619,4 +619,34 @@ canvas {
 .touch-button-x.is-lit {
   background: color-mix(in srgb, var(--pad-colour) 45%, transparent);
   box-shadow: 0 0 14px var(--pad-colour);
+}
+
+/* --- The compass chevrons round the level circle (src/hud.ts) --------------- */
+/* Red = world north, blue = the way he faces, green = the machine (level 8+). */
+.hud-compass {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hud-chevron-casing {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 5.2;
+}
+
+.hud-chevron-line {
+  stroke-width: 2.6;
+}
+
+.hud-chevron-north .hud-chevron-line {
+  stroke: var(--pad-a);
+}
+
+.hud-chevron-facing .hud-chevron-line {
+  stroke: var(--pad-x);
+}
+
+.hud-chevron-machine .hud-chevron-line {
+  stroke: var(--pad-b);
 }

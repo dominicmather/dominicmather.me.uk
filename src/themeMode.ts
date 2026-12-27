@@ -1,7 +1,7 @@
 // THEME MODES: how the look is chosen.
 //
-// Until level 6 there are two modes, "night" and "day", and Select flips
-// between them. Having reached level 6 he also unlocks two modes tied to the
+// Until level 5 there are two modes, "night" and "day", and Select flips
+// between them. Having reached level 5 he also unlocks two modes tied to the
 // real clock on the player's own device:
 //
 //   follow  dark at night, light by day
@@ -22,7 +22,7 @@ import { gridNight, type Theme, toyBoxDay } from './theme.ts';
 export type ThemeMode = 'night' | 'day' | 'follow' | 'oppose';
 
 /** The level that unlocks follow and oppose. */
-export const CLOCK_MODES_LEVEL = 6;
+export const CLOCK_MODES_LEVEL = 5;
 
 /** "Daytime" runs from this hour (inclusive) ... */
 export const DAY_STARTS_HOUR = 7;

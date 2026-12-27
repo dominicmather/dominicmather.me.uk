@@ -70,13 +70,42 @@ X (key or blue button): use the machine when standing next to it. A small pill
 at the top shows when he is near (X and a diamond when it works, X and L9 when
 it is not ready yet).
 
-## The X button as a beacon (tweak)
+## Finding the machine: the green chevron (level 8) and the X button (level 9)
 
-On a touch screen the X button is hidden until level 9, when the machine works.
-Then it blinks like a metal detector: slowly (2 s per blink) from 30 or more
-tiles away, faster as he walks closer (down to 0.2 s), and stays lit once he is
-within reach and can press it. `beaconPeriod(distance)` in `src/world/machine.ts`
-is a straight-line blend between those limits and is unit tested; `updateBeacon`
-in `main.ts` counts blinks with a phase that advances by `dt / period` each
-frame, so the speed changes smoothly with no jumps. The X key still works at
-any level (at level 8 it makes the machine wobble).
+At level 8 a green chevron appears on the level circle pointing to the machine.
+It blinks like a metal detector: slowly (2 s per blink) from 30 or more tiles
+away, faster as he walks closer (down to 0.2 s), and stays lit once he is in
+reach. `beaconPeriod(distance)` in `src/world/machine.ts` is a straight-line
+blend between those limits. The X button is hidden until level 9 (when the
+machine works) and no longer blinks: it just lights while he is in reach.
+The X key still works at any level (at level 8 it makes the machine wobble).
+
+## The compass chevrons (levels 7 and 8)
+
+Three little chevrons orbit the level circle, drawn in one SVG laid over it
+(`src/hud.ts`). Each is a ^ shape drawn at the top and turned by a *screen
+heading* (degrees clockwise from up the screen, the same numbers the walking
+code uses).
+
+- **Red, innermost of the three, just outside the yellow ring (level 7):** world north (-z). Its heading is
+  `worldDirectionToHeading(0, -1, cameraYaw)`, so it always points the same
+  way in the world and swings round the circle as the view turns.
+- **Blue, in the middle (level 7):** `hero.facing`, already a screen
+  heading, so it shows which way he faces on the screen.
+- **Green, outermost (level 8):** the heading of the machine's direction (the
+  nearest copy across the world's seam), also via `worldDirectionToHeading`.
+
+All three orbit outside the ring, 5 SVG units apart. They reach further than the
+screen corner allows (the circle is lined up with the left pad button, only
+about 5px from the screen edge), so the outermost, green chevron is partly cut
+off when it points left or up. That is a deliberate trade-off to keep every
+control in a fixed place; to avoid it later, shift the controls together or
+make the chevrons thinner (see the M11 tidying-up notes).
+
+`worldDirectionToHeading` is the inverse of `screenHeadingToWorld`: if a world
+direction is (sin a, -cos a) with a = heading - yaw, then a = atan2(x, -z) and
+heading = a + yaw.
+
+Which controls exist at which level is in `src/features.ts` (jump 2, turning 3,
+compass 7, machine chevron 8, X button 9); hidden buttons keep their place in
+the pad (`visibility: hidden`).

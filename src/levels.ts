@@ -5,10 +5,10 @@
 // shape his body is (see the design brief):
 //
 //   level 1   4 directions and view angles    tetrahedron  (4 corners)
-//   level 2   8                               cube         (8 corners)
-//   level 3   16                              tesseract    (16 corners: a cube in a cube)
-//   level 4   free                            sphere
-//   level 5   free                            octahedron   (8 faces)
+//   level 2   4                               cube         (8 corners)
+//   level 3   4                               tesseract    (16 corners: a cube in a cube)
+//   level 4   8                               sphere
+//   level 5   16                              octahedron   (8 faces)
 //   level 6   free                            dodecahedron (12 faces)
 //   level 7   free                            icosahedron  (20 faces)
 //   level 8   free                            sphere again
@@ -48,7 +48,7 @@ export const LEVEL_UP_BITS: readonly number[] = [0, 0, 40, 110, 220, 340, 480, 6
 export const LEVEL_DROP_BITS: readonly number[] = [0, 0, 28, 85, 175, 270, 400, 550, 710, 880, 1100, 1350];
 
 /** The view angles and walking headings allowed at each level (0 means free). */
-const ANGLES_FOR_LEVEL: readonly number[] = [4, 4, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0];
+const ANGLES_FOR_LEVEL: readonly number[] = [4, 4, 4, 4, 8, 16, 0, 0, 0, 0, 0, 0];
 
 export function anglesForLevel(level: number): number {
   return ANGLES_FOR_LEVEL[clampLevel(level)] as number;
