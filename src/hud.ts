@@ -141,8 +141,6 @@ export function addHud(parent: HTMLElement): Hud {
 
   return {
     setCompass(state): void {
-      // Make room for the orbits at the screen edge (see .hud.has-compass in style.css).
-      box.classList.toggle('has-compass', state.compass);
       north.group.setAttribute('visibility', state.compass ? 'visible' : 'hidden');
       facing.group.setAttribute('visibility', state.compass ? 'visible' : 'hidden');
       north.turn(state.north);

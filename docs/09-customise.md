@@ -95,10 +95,12 @@ code uses).
 - **Green, outermost (level 8):** the heading of the machine's direction (the
   nearest copy across the world's seam), also via `worldDirectionToHeading`.
 
-All three orbit outside the ring, 5 SVG units apart. They reach about 0.76 of
-the circle's box from its centre, more room than the screen corner leaves, so
-once the compass exists the level circle slides in right and down by just
-enough (CSS `.hud.has-compass`) to keep the outermost chevron on screen.
+All three orbit outside the ring, 5 SVG units apart. They reach further than the
+screen corner allows (the circle is lined up with the left pad button, only
+about 5px from the screen edge), so the outermost, green chevron is partly cut
+off when it points left or up. That is a deliberate trade-off to keep every
+control in a fixed place; to avoid it later, shift the controls together or
+make the chevrons thinner (see the M11 tidying-up notes).
 
 `worldDirectionToHeading` is the inverse of `screenHeadingToWorld`: if a world
 direction is (sin a, -cos a) with a = heading - yaw, then a = atan2(x, -z) and
