@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DIRECTION_HEADING, facingRotationY, resolveHeading, screenHeadingToWorld } from './direction.ts';
+import {
+  DIRECTION_HEADING,
+  facingRotationY,
+  resolveHeading,
+  screenHeadingToWorld,
+  worldDirectionToHeading,
+} from './direction.ts';
 
 const rad = (degrees: number): number => (degrees * Math.PI) / 180;
 
@@ -114,4 +120,19 @@ test('resolveHeading with 8 angles: opposite keys cancel to standing still', () 
 test('resolveHeading in free mode gives the exact, unsnapped heading', () => {
   assert.equal(resolveHeading(['up', 'right'], 0), 45);
   assert.equal(resolveHeading(['right'], 0), 90);
+});
+
+test('worldDirectionToHeading undoes screenHeadingToWorld for any view angle', () => {
+  for (const yaw of [0, 45, 90, 135, 200, 315]) {
+    for (const heading of [0, 30, 90, 180, 270, 359]) {
+      const world = screenHeadingToWorld(heading, yaw);
+      near(worldDirectionToHeading(world.x, world.z, yaw), heading, `yaw ${yaw}, heading ${heading}`);
+    }
+  }
+});
+
+test('north (-z) is straight up the screen at yaw 0 and swings round as the view turns', () => {
+  near(worldDirectionToHeading(0, -1, 0), 0);
+  near(worldDirectionToHeading(0, -1, 90), 90);
+  near(worldDirectionToHeading(0, -1, 270), 270);
 });

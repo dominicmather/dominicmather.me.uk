@@ -10,12 +10,12 @@ built from a seed (the same seed always makes the same land), in a dark glowing
 are worth their face count in bits; collecting one adds to a purse, and
 progress is saved. Bits are also his level: reaching 40, 110 and 220 bits turns
 him into a cube, a tesseract (a cube in a cube) and a sphere, and makes walking
-and turning the view finer (4, 8, 16 directions, then free). Eleven levels in
+and turning the view finer (4 directions until level 4, then 8, 16 and free). Eleven levels in
 all: on up through an octahedron, dodecahedron and icosahedron, a sphere again,
 a figure with a spinning octahedron head, and finally a full figure with legs,
 shoulders, hands and a head. Friendly flickering glitches cost a third of the
 purse if touched (jump over them!), which can drop him back a level, but never
-below level 1 (once he has reached level 9, never below level 8). From level 6
+below level 1 (once he has reached level 9, never below level 8). From level 5
 the Select button also offers modes that follow or oppose the real day and
 night. The camera follows him and you turn the view in steps. M0 ("Hello cube")
 proved the build and deploy chain, M1 added the camera, M2 the terrain, M3 the
@@ -27,12 +27,12 @@ levels.
 | Pad button | Keyboard             | Touch screen        | Does                        |
 | ---------- | -------------------- | ------------------- | --------------------------- |
 | Move       | W A S D or arrows    | on-screen arrow pad | Walk, relative to the screen|
-| A          | Q                    | round red **A** button, right | Turn the view anticlockwise (curved arrow) |
-| B          | E                    | round green **B** button, bottom | Turn the view clockwise (curved arrow) |
-| X          | X                    | round blue **X** button, left| Use the machine        |
-| Y          | Y                    | round yellow **Y** button, top | Jump (about 8 levels high) |
+| A          | Q                    | round red **A** button, right | Turn the view anticlockwise (curved arrow), from level 3 |
+| B          | E                    | round green **B** button, bottom | Turn the view clockwise (curved arrow), from level 3 |
+| X          | X                    | round blue **X** button, left| Use the machine, from level 9 |
+| Y          | Y                    | round yellow **Y** button, top | Jump (about 8 levels high), from level 2 |
 | Sound      | M                    | speaker button, top right (under Select on touch) | Sound on / off |
-| Select     | Shift    | small half-moon button, top right | Switch night / day (from level 6 also follow / oppose the clock) |
+| Select     | Shift    | small half-moon button, top right | Switch night / day (from level 5 also follow / oppose the clock) |
 | Start      | Enter    | (later)             | Pause, later               |
 
 Water (the lowest level) and snow-capped peaks (the highest) are off limits, the

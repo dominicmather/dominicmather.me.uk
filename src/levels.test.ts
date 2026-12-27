@@ -14,9 +14,9 @@ import {
   meterFraction,
 } from './levels.ts';
 
-test('each level gives finer directions: 4, 8, 16, then free for ever', () => {
-  assert.deepEqual([1, 2, 3, 4].map(anglesForLevel), [4, 8, 16, 0]);
-  for (let level = 4; level <= MAX_LEVEL; level++) assert.equal(anglesForLevel(level), 0);
+test('directions stay at 4 until level 4, then 8, 16, then free for ever', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(anglesForLevel), [4, 4, 4, 8, 16, 0]);
+  for (let level = 6; level <= MAX_LEVEL; level++) assert.equal(anglesForLevel(level), 0);
 });
 
 test('there are 11 levels and the thresholds are a table of the right length', () => {

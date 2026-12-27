@@ -62,15 +62,15 @@ The hero starts as a tetrahedron that can face and walk in only 4 directions, li
 
 | Level | Movement and view | Body | He can choose |
 | --- | --- | --- | --- |
-| 1 | 4 directions, 4 camera angles (2-bit) | Tetrahedron (4 vertices) | Night or day theme |
-| 2 | 8 directions and angles (3-bit) | Cube (8 vertices) |  |
-| 3 | 16 directions and angles (4-bit) | Tesseract: a cube inside a cube (16 vertices) |  |
-| 4 | Free (analogue) | Sphere |  |
-| 5 | Free | Octahedron |  |
-| 6 | Free | Dodecahedron | Follow or oppose the day and night cycle |
-| 7 | Free | Icosahedron |  |
-| 8 | Free | Sphere | The machine appears, showing what to feed it and how much, but he is too short to operate it yet |
-| 9 | Free | Octahedron head, spinning around the vertical axis, stacked on top of a dodecahedron body | Solid colours or gradients for each body part, bought at the machine |
+| 1 | 4 directions, 4 camera angles (2-bit) | Tetrahedron (4 vertices) | Night or day theme. Walking only: no jump, no view turning |
+| 2 | 4 | Cube (8 vertices) | Jump (Y button appears) |
+| 3 | 4 | Tesseract: a cube inside a cube (16 vertices) | Turn the view (A and B buttons appear) |
+| 4 | 8 directions and angles (3-bit) | Sphere |  |
+| 5 | 16 directions and angles (4-bit) | Octahedron | Follow or oppose the day and night cycle |
+| 6 | Free (analogue) | Dodecahedron |  |
+| 7 | Free | Icosahedron | Compass: a red chevron round the level circle always points north, a blue one shows which way he faces |
+| 8 | Free | Sphere | The machine appears, showing what to feed it and how much, but he is too short to operate it yet. A green chevron points to it and blinks faster as he nears it |
+| 9 | Free | Octahedron head, spinning around the vertical axis, stacked on top of a dodecahedron body | Solid colours or gradients for each body part, bought at the machine (the X button appears) |
 | 10 | Free | Icosahedron body, with legs of 2 cubes each, octahedron shoulders, cube hands and a sphere head | The same, plus changing the shape of each body part |
 | 11 | Free | Free play | Everything above stays open |
 

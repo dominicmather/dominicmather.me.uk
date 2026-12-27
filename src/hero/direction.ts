@@ -116,3 +116,16 @@ export function screenHeadingToWorld(
 export function facingRotationY(headingDegrees: number, cameraYawDegrees: number): number {
   return normaliseDegrees(180 + cameraYawDegrees - headingDegrees);
 }
+
+/**
+ * The opposite of screenHeadingToWorld: which SCREEN heading (degrees clockwise
+ * from up the screen) points along a world direction (x, z), seen from a
+ * camera at `cameraYawDegrees`. The compass chevrons use it.
+ *
+ * From the formula above, world (x, z) = (sin a, -cos a) with a = heading - yaw,
+ * so a = atan2(x, -z) and heading = a + yaw. Result is 0 to 360.
+ */
+export function worldDirectionToHeading(x: number, z: number, cameraYawDegrees: number): number {
+  const angle = (Math.atan2(x, -z) * 180) / Math.PI;
+  return normaliseDegrees(angle + cameraYawDegrees);
+}

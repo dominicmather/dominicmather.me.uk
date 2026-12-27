@@ -23,16 +23,16 @@ test('night and day are fixed; follow and oppose use the clock', () => {
   assert.equal(themeForMode('oppose', at(23)), toyBoxDay);
 });
 
-test('follow and oppose unlock at level 6', () => {
-  assert.deepEqual(modesForLevel(5), ['night', 'day']);
-  assert.deepEqual(modesForLevel(6), ['night', 'day', 'follow', 'oppose']);
+test('follow and oppose unlock at level 5', () => {
+  assert.deepEqual(modesForLevel(4), ['night', 'day']);
+  assert.deepEqual(modesForLevel(5), ['night', 'day', 'follow', 'oppose']);
 });
 
 test('Select cycles through the modes he has, wrapping round', () => {
   assert.equal(nextMode('night', 1), 'day');
   assert.equal(nextMode('day', 1), 'night');
-  assert.equal(nextMode('day', 6), 'follow');
-  assert.equal(nextMode('follow', 6), 'oppose');
-  assert.equal(nextMode('oppose', 6), 'night');
+  assert.equal(nextMode('day', 5), 'follow');
+  assert.equal(nextMode('follow', 5), 'oppose');
+  assert.equal(nextMode('oppose', 5), 'night');
   assert.equal(nextMode('oppose', 1), 'night', 'a mode that is not available just wraps to the start');
 });

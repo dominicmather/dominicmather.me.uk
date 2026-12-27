@@ -18,7 +18,7 @@
  *   Q (on-screen B button)  : swing the view round to the left
  *   X                       : use the machine when standing next to it (level 9 and up)
  *   M (speaker button)      : sound on / off
- *   Shift (half-moon button): switch night / day (and, from level 6, follow / oppose the clock)
+ *   Shift (half-moon button): switch night / day (and, from level 5, follow / oppose the clock)
  *
  * M6 adds spinning Platonic-solid collectibles (worth their face count in
  * bits), a bit counter, a purse that keeps them,
@@ -57,6 +57,8 @@ import { buyTune, collectChime, levelDownTune, levelUpTune } from './audio/notes
 import { addSoundButton } from './audio/soundButton.ts';
 import { Hero, HERO_HALF_SIZE, JUMPABLE_RISE } from './hero/hero.ts';
 import { buildHeroMesh } from './hero/heroMesh.ts';
+import { canJump, canTurnView, hasCompass, hasMachineChevron, hasXButton } from './features.ts';
+import { worldDirectionToHeading } from './hero/direction.ts';
 import { addHud } from './hud.ts';
 import { findSpawn, labelRegions } from './hero/spawn.ts';
 import { Input } from './input/input.ts';
@@ -291,16 +293,18 @@ setInterval(() => {
 
 // A (red, right) turns the view anticlockwise and B (green, bottom) clockwise,
 // matching the curved arrows drawn on the touch buttons.
+// Turning needs level 3 and jumping level 2 (features.ts); below that the
+// buttons are hidden and the keys do nothing.
 input.on('A', () => {
   if (ui.isOpen) ui.close();
-  else rig.turnClockwise();
+  else if (canTurnView(progress.level)) rig.turnClockwise();
 });
 input.on('B', () => {
   if (ui.isOpen) ui.close();
-  else rig.turnAnticlockwise();
+  else if (canTurnView(progress.level)) rig.turnAnticlockwise();
 });
 input.on('Y', () => {
-  if (ui.isOpen) return;
+  if (ui.isOpen || !canJump(progress.level)) return;
   if (!hero.airborne) audio.slide(60, 72, 0.16, 0.3); // a small rising bloop
   hero.jump();
 });
@@ -473,20 +477,30 @@ function touchGlitches(): void {
   }
 }
 
-// --- The X button as a beacon -----------------------------------------------------
-// Hidden until the machine works (level 9). Then it blinks: fast when he is near,
-// slow when far (beaconPeriod in world/machine.ts), and stays lit when he is
-// close enough to press it. `phase` counts blinks (one whole number = one blink).
-const xButton = document.querySelector<HTMLElement>('.touch-button-x');
+// --- Which touch buttons exist at this level, and the machine beacon ----------------
+// Hidden buttons use `visibility: hidden`, which keeps their place in the pad grid
+// so nothing shifts when they appear (see features.ts for the levels).
+const padButton = (name: string): HTMLElement | null => document.querySelector<HTMLElement>(`.touch-button-${name}`);
+const xButton = padButton('x');
+const yButton = padButton('y');
+const turnButtons = [padButton('a'), padButton('b')];
+function updateControls(level: number): void {
+  yButton?.classList.toggle('is-hidden', !canJump(level));
+  for (const button of turnButtons) button?.classList.toggle('is-hidden', !canTurnView(level));
+  xButton?.classList.toggle('is-hidden', !hasXButton(level));
+  // The X button no longer blinks (the green chevron does): it just lights while he is in reach.
+  xButton?.classList.toggle('is-lit', machineNear && hasXButton(level) && !ui.isOpen);
+}
+updateControls(progress.level); // right from the first frame
+
+// The green chevron blinks like a metal detector: slowly far away, faster as he
+// nears the machine (beaconPeriod in world/machine.ts), steady once in reach.
+// `beaconPhase` counts blinks (a whole number is one blink).
 let beaconPhase = 0;
-xButton?.classList.add('is-hidden'); // hidden from the very first frame
-function updateBeacon(dt: number, distance: number, active: boolean): void {
-  if (!xButton) return;
-  xButton.classList.toggle('is-hidden', !active);
-  if (!active) return;
-  const near = machineNear;
-  if (!near) beaconPhase += dt / beaconPeriod(distance);
-  xButton.classList.toggle('is-lit', near || beaconPhase % 1 < 0.5);
+function beaconLit(dt: number, distance: number): boolean {
+  if (machineNear) return true;
+  beaconPhase += dt / beaconPeriod(distance);
+  return beaconPhase % 1 < 0.5;
 }
 
 /** Place the machine, switch on its solidity, and work out whether he is next to it. */
@@ -506,8 +520,19 @@ function updateMachine(dt: number): void {
   machine.setNear(machineNear);
   machine.update(dt);
   const level = progress.level;
-  updateBeacon(dt, Math.sqrt(dx * dx + dz * dz), shown && machine.shown && machineWorks(level) && !ui.isOpen);
-  ui.setPrompt(machineNear && machineWorks(level) ? 'ready' : 'hidden'); // X stays hidden until level 9
+  // The compass: world north is -z; the screen heading of any world direction
+  // depends on where the camera is (worldDirectionToHeading).
+  const yaw = rig.currentYawDegrees;
+  const machineChevron = hasMachineChevron(level) && shown && machine.shown && !ui.isOpen;
+  hud.setCompass({
+    compass: hasCompass(level),
+    north: worldDirectionToHeading(0, -1, yaw),
+    facing: hero.facing,
+    machine: machineChevron ? worldDirectionToHeading(dx, dz, yaw) : null,
+    machineLit: beaconLit(dt, Math.sqrt(dx * dx + dz * dz)),
+  });
+  updateControls(level);
+  ui.setPrompt(machineNear && machineWorks(level) ? 'ready' : 'hidden');
 }
 
 function update(dt: number): void {
