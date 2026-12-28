@@ -300,29 +300,26 @@ canvas {
     font-size: 26px;
   }
 
-  /* A tiny badge on Select shows the clock modes (level 6 and up): a circling
-     arrow for "follow the day and night", crossing arrows for "oppose it". */
-  html[data-mode='follow'] .touch-select::after,
-  html[data-mode='oppose'] .touch-select::after {
+  /* Inside Select, round the half-and-half icon, yellow marks show the clock
+     modes (level 5 and up): curved arrows left and right = follow the day and
+     night, straight arrows above and below = oppose it. See makeModeMarks. */
+  .mode-marks {
     position: absolute;
-    right: -4px;
-    bottom: -4px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--hud-accent);
-    color: #10202b;
-    font-size: 12px;
-    line-height: 18px;
-    text-align: center;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--hud-accent);
+    pointer-events: none;
   }
 
-  html[data-mode='follow'] .touch-select::after {
-    content: '\21BB';
+  .mode-follow,
+  .mode-oppose {
+    display: none;
   }
 
-  html[data-mode='oppose'] .touch-select::after {
-    content: '\21C4';
+  html[data-mode='follow'] .mode-follow,
+  html[data-mode='oppose'] .mode-oppose {
+    display: inline;
   }
 
   /* The four pad buttons sit on the same 3 x 3 grid as the walking pad, in

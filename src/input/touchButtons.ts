@@ -48,6 +48,7 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
   const select = makeButton('Select', 'Switch between night and day', input);
   select.textContent = '\u25D0'; // a half-filled circle
   select.className = 'touch-button touch-select';
+  select.append(makeModeMarks());
   container.appendChild(select);
 }
 
@@ -111,6 +112,59 @@ function makeTurnArrow(clockwise: boolean): SVGSVGElement {
   head.setAttribute('d', `M${tip[0]} ${tip[1]} L${corner(1)} L${corner(-1)} Z`);
   head.setAttribute('fill', 'currentColor');
   svg.append(arc, head);
+  return svg;
+}
+
+/**
+ * The little marks inside the Select button that show the clock modes (level 5
+ * and up). Both sit round the half-and-half icon, in yellow:
+ *   follow the clock: two curved arrows, left and right, chasing round (a cycle);
+ *   oppose the clock: two straight arrows, one above pointing up and one below
+ *                     pointing down (pulling the other way).
+ * Both sets are always in the page; CSS shows the one that matches the mode
+ * (`html[data-mode='follow']` or `'oppose'`), so night and day show neither.
+ */
+function makeModeMarks(): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('class', 'mode-marks');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = (tag: string, attrs: Record<string, string>): SVGElement => {
+    const element = document.createElementNS(NS, tag);
+    for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+    return element;
+  };
+
+  // Curved pair: arcs round the inside edge, right one running down and left one
+  // running up, so together they circle clockwise. Same arc and arrowhead maths
+  // as makeTurnArrow (angles in degrees, y pointing down so increasing = clockwise).
+  const follow = document.createElementNS(NS, 'g');
+  follow.setAttribute('class', 'mode-follow');
+  const R = 37;
+  const at = (deg: number): [number, number] => [50 + R * Math.cos((deg * Math.PI) / 180), 50 + R * Math.sin((deg * Math.PI) / 180)];
+  for (const [from, to] of [[-45, 45], [135, 225]] as const) {
+    const [x0, y0] = at(from);
+    const [x1, y1] = at(to);
+    follow.append(shape('path', { d: `M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1}`, fill: 'none', stroke: 'currentColor', 'stroke-width': '6', 'stroke-linecap': 'round' }));
+    const t = (to * Math.PI) / 180;
+    const forward: [number, number] = [-Math.sin(t), Math.cos(t)];
+    const outward: [number, number] = [Math.cos(t), Math.sin(t)];
+    const tip = [x1 + forward[0] * 12, y1 + forward[1] * 12];
+    const corner = (side: number): string => `${x1 - forward[0] * 3 + outward[0] * 10 * side} ${y1 - forward[1] * 3 + outward[1] * 10 * side}`;
+    follow.append(shape('path', { d: `M${tip[0]} ${tip[1]} L${corner(1)} L${corner(-1)} Z`, fill: 'currentColor' }));
+  }
+
+  // Straight pair: an arrow above the icon pointing up, one below pointing down.
+  const oppose = document.createElementNS(NS, 'g');
+  oppose.setAttribute('class', 'mode-oppose');
+  oppose.append(
+    shape('path', { d: 'M50 24 V13', fill: 'none', stroke: 'currentColor', 'stroke-width': '6', 'stroke-linecap': 'round' }),
+    shape('path', { d: 'M50 5 L40 17 L60 17 Z', fill: 'currentColor' }),
+    shape('path', { d: 'M50 76 V87', fill: 'none', stroke: 'currentColor', 'stroke-width': '6', 'stroke-linecap': 'round' }),
+    shape('path', { d: 'M50 95 L40 83 L60 83 Z', fill: 'currentColor' }),
+  );
+  svg.append(follow, oppose);
   return svg;
 }
 
