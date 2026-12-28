@@ -75,8 +75,9 @@ A **mode** is what the player picked; a **theme** is the look it gives right now
 between 07:00 and 19:00 by the device's clock and night otherwise; `oppose` is the
 reverse. main.ts looks again every 20 seconds so the look changes by itself at the
 turn of the day. The modes unlock from the HIGHEST level reached, so a setback never
-takes them away. On a touch screen a small badge on the Select button shows which
-clock mode is active.
+takes them away. On a touch screen yellow marks inside the Select button
+show the clock mode: curved arrows left and right for follow, straight arrows above
+and below the half-and-half icon for oppose (`makeModeMarks` in `touchButtons.ts`).
 
 Try it: `?theme=follow` or `?theme=oppose` starts in that mode, and `?hour=22`
 pretends the clock says 22:xx (`?debug` is only needed for the browser console).
