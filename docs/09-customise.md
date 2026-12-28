@@ -89,8 +89,12 @@ well as press Shift). They are drawn in one SVG laid over it
 heading* (degrees clockwise from up the screen, the same numbers the walking
 code uses).
 
-- **Red, nearest the button (level 7):** world north (-z). Its heading is
-  `worldDirectionToHeading(0, -1, cameraYaw)`, so it always points the same
+- **Red, nearest the button (level 7):** "north", the world diagonal (-1, -1). The
+  terrain squares follow the world's x and z axes and the starting camera (yaw 45)
+  looks along their diagonal, so plain -z would point up-right at the start;
+  this diagonal points straight up the screen there, i.e. diagonally across the
+  squares, the way he walks when you press up. Its heading is
+  `worldDirectionToHeading(-1, -1, cameraYaw)`, so it always points the same
   way in the world and swings round the button as the view turns.
 - **Blue, in the middle (level 7):** `hero.facing`, already a screen
   heading, so it shows which way he faces on the screen.
