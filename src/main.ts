@@ -534,7 +534,6 @@ function updateMachine(dt: number): void {
     machineLit: beaconLit(dt, Math.sqrt(dx * dx + dz * dz)),
   });
   updateControls(level);
-  ui.setPrompt(machineNear && machineWorks(level) ? 'ready' : 'hidden');
 }
 
 function update(dt: number): void {

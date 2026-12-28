@@ -66,9 +66,9 @@ B, Start, Escape and the big tick close it.
 
 ## Controls
 
-X (key or blue button): use the machine when standing next to it. A small pill
-at the top shows when he is near (X and a diamond when it works, X and L9 when
-it is not ready yet).
+X (key or blue button): use the machine when standing next to it. (There used to
+be a small hint pill at the top of the screen; it was removed because the green
+chevron and the lit X button already say it.)
 
 ## Finding the machine: the green chevron (level 8) and the X button (level 9)
 

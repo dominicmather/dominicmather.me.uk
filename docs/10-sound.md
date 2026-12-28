@@ -68,8 +68,8 @@ forward instead of playing a burst of old notes.
 - **No clicks:** every note starts and ends near silence (an exponential
   envelope), and muting fades the master gain rather than cutting it.
 - **Polite:** audio pauses while the tab is hidden.
-- **Mute:** the speaker button (top right, under the theme button on a touch
-  screen) or **M**. The choice is saved in `localStorage` (with the usual
+- **Mute:** the speaker button (top row, level with the theme button and in the
+  same column as the X button) or **M**. The choice is saved in `localStorage` (with the usual
   try / catch).
 
 ## Left for M11 (tidying up)

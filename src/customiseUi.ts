@@ -14,9 +14,6 @@
 // This file only draws and listens. The rules live in customise.ts, and what
 // a purchase DOES (take bits, redraw him, save) is decided by `choose`, which
 // main.ts passes in. That split keeps the panel dumb and the rules testable.
-//
-// It also owns the little prompt at the top of the screen ("X" and what it
-// will do) that shows when he is standing by the machine.
 
 import {
   COLOURS,
@@ -50,8 +47,6 @@ export interface CustomiseUi {
   close(): void;
   /** Redraw (his bits or level changed while it is open). */
   refresh(): void;
-  /** The top-of-screen hint: nothing, ready to use (level 9+), or "needs level 9". */
-  setPrompt(state: 'hidden' | 'ready' | 'short'): void;
 }
 
 const PART_LABELS: Readonly<Record<PartId, string>> = {
@@ -107,11 +102,6 @@ export function addCustomiseUi(parent: HTMLElement, deps: CustomiseUiDeps): Cust
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Customise');
   parent.appendChild(panel);
-
-  const prompt = document.createElement('div');
-  prompt.className = 'machine-prompt';
-  prompt.hidden = true;
-  parent.appendChild(prompt);
 
   let open = false;
   let part: PartId = 'body';
@@ -219,7 +209,6 @@ export function addCustomiseUi(parent: HTMLElement, deps: CustomiseUiDeps): Cust
       open = true;
       render();
       panel.hidden = false;
-      prompt.hidden = true;
       deps.onToggle(true);
     },
     close() {
@@ -230,24 +219,6 @@ export function addCustomiseUi(parent: HTMLElement, deps: CustomiseUiDeps): Cust
     },
     refresh() {
       if (open) render();
-    },
-    setPrompt(state) {
-      if (open || state === 'hidden') {
-        prompt.hidden = true;
-        return;
-      }
-      if (prompt.dataset.state !== state || prompt.hidden) {
-        prompt.dataset.state = state;
-        prompt.replaceChildren();
-        const key = document.createElement('span');
-        key.className = 'machine-key';
-        key.textContent = 'X';
-        const label = document.createElement('span');
-        label.className = 'machine-label';
-        label.textContent = state === 'ready' ? '\u25C6' : 'L9';
-        prompt.append(key, label);
-      }
-      prompt.hidden = false;
     },
   };
 

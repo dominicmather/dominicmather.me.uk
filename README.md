@@ -31,7 +31,7 @@ levels.
 | B          | E                    | round green **B** button, bottom | Turn the view clockwise (curved arrow), from level 3 |
 | X          | X                    | round blue **X** button, left| Use the machine, from level 9 |
 | Y          | Y                    | round yellow **Y** button, top | Jump (about 8 levels high), from level 2 |
-| Sound      | M                    | speaker button, top right (under Select on touch) | Sound on / off |
+| Sound      | M                    | speaker button, top row, above the X button | Sound on / off |
 | Select     | Shift    | small half-moon button, top right | Switch night / day (from level 5 also follow / oppose the clock) |
 | Start      | Enter    | (later)             | Pause, later               |
 
