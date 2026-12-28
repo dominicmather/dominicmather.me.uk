@@ -59,6 +59,7 @@ import { Hero, HERO_HALF_SIZE, JUMPABLE_RISE } from './hero/hero.ts';
 import { buildHeroMesh } from './hero/heroMesh.ts';
 import { canJump, canTurnView, hasCompass, hasMachineChevron, hasXButton } from './features.ts';
 import { worldDirectionToHeading } from './hero/direction.ts';
+import { addCompass } from './compass.ts';
 import { addHud } from './hud.ts';
 import { findSpawn, labelRegions } from './hero/spawn.ts';
 import { Input } from './input/input.ts';
@@ -325,6 +326,7 @@ addTouchButtons(container, input);
 addSoundButton(document.body, audio);
 
 const hud = addHud(document.body);
+const compass = addCompass(document.body);
 const showHud = (effect?: 'gain' | 'loss' | 'level'): void =>
   hud.set({ bits: progress.bits, level: progress.level, fraction: meterFraction(progress.bits, progress.level) }, effect);
 showHud();
@@ -520,11 +522,11 @@ function updateMachine(dt: number): void {
   machine.setNear(machineNear);
   machine.update(dt);
   const level = progress.level;
-  // The compass: world north is -z; the screen heading of any world direction
+  // The compass (round the top right button): world north is -z; the screen heading of any world direction
   // depends on where the camera is (worldDirectionToHeading).
   const yaw = rig.currentYawDegrees;
   const machineChevron = hasMachineChevron(level) && shown && machine.shown && !ui.isOpen;
-  hud.setCompass({
+  compass.set({
     compass: hasCompass(level),
     north: worldDirectionToHeading(0, -1, yaw),
     facing: hero.facing,

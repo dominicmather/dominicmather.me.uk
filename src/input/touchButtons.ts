@@ -119,8 +119,8 @@ function makeTurnArrow(clockwise: boolean): SVGSVGElement {
  * The little marks inside the Select button that show the clock modes (level 5
  * and up). Both sit round the half-and-half icon, in yellow:
  *   follow the clock: two curved arrows, left and right, chasing round (a cycle);
- *   oppose the clock: two straight arrows, one above pointing up and one below
- *                     pointing down (pulling the other way).
+ *   oppose the clock: two straight arrows, one left of the icon pointing left and
+ *                     one right of it pointing right (pulling the other way).
  * Both sets are always in the page; CSS shows the one that matches the mode
  * (`html[data-mode='follow']` or `'oppose'`), so night and day show neither.
  */
@@ -155,14 +155,16 @@ function makeModeMarks(): SVGSVGElement {
     follow.append(shape('path', { d: `M${tip[0]} ${tip[1]} L${corner(1)} L${corner(-1)} Z`, fill: 'currentColor' }));
   }
 
-  // Straight pair: an arrow above the icon pointing up, one below pointing down.
+  // Straight pair: an arrow to the left of the icon pointing left, one to the
+  // right pointing right (side to side, pulling apart). About 35% longer than
+  // when they ran up and down.
   const oppose = document.createElementNS(NS, 'g');
   oppose.setAttribute('class', 'mode-oppose');
   oppose.append(
-    shape('path', { d: 'M50 24 V13', fill: 'none', stroke: 'currentColor', 'stroke-width': '6', 'stroke-linecap': 'round' }),
-    shape('path', { d: 'M50 5 L40 17 L60 17 Z', fill: 'currentColor' }),
-    shape('path', { d: 'M50 76 V87', fill: 'none', stroke: 'currentColor', 'stroke-width': '6', 'stroke-linecap': 'round' }),
-    shape('path', { d: 'M50 95 L40 83 L60 83 Z', fill: 'currentColor' }),
+    shape('path', { d: 'M30 50 H16', fill: 'none', stroke: 'currentColor', 'stroke-width': '6', 'stroke-linecap': 'round' }),
+    shape('path', { d: 'M5 50 L17 40 L17 60 Z', fill: 'currentColor' }),
+    shape('path', { d: 'M70 50 H84', fill: 'none', stroke: 'currentColor', 'stroke-width': '6', 'stroke-linecap': 'round' }),
+    shape('path', { d: 'M95 50 L83 40 L83 60 Z', fill: 'currentColor' }),
   );
   svg.append(follow, oppose);
   return svg;
