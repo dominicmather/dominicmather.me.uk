@@ -209,6 +209,55 @@ canvas {
   display: none;
 }
 
+/* The theme switch (Select): a round button, top right, on EVERY device (a
+   mouse can click it; the Shift key does the same). It sits outside the touch
+   media query below so computers get it too. */
+.touch-select {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  /* Same 14px edge margin as the B button, so the two share a centre line. */
+  right: calc(14px + env(safe-area-inset-right));
+  width: var(--circle);
+  height: var(--circle);
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--button-line);
+  background: var(--button-fill);
+  color: var(--button-line);
+  font: bold 26px system-ui, sans-serif;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 5;
+}
+
+.touch-select:active {
+  background: var(--button-pressed);
+}
+
+/* Inside Select, round the half-and-half icon, yellow marks show the clock
+   modes (level 5 and up): curved arrows left and right = follow the day and
+   night, straight arrows above and below = oppose it. See makeModeMarks. */
+.mode-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--hud-accent);
+  pointer-events: none;
+}
+
+.mode-follow,
+.mode-oppose {
+  display: none;
+}
+
+html[data-mode='follow'] .mode-follow,
+html[data-mode='oppose'] .mode-oppose {
+  display: inline;
+}
+
 /* `pointer: coarse` matches devices where the main pointer is a finger. */
 @media (pointer: coarse) {
   /* Two 3 x 3 pads must fit side by side with a gap, on any phone width
@@ -287,39 +336,6 @@ canvas {
   .touch-dir-down {
     grid-column: 2;
     grid-row: 3;
-  }
-
-  /* The theme switch: small, top right, clear of the notch. */
-  .touch-select {
-    position: fixed;
-    top: calc(16px + env(safe-area-inset-top));
-    /* Same 14px edge margin as the B button, so the two share a centre line. */
-    right: calc(14px + env(safe-area-inset-right));
-    width: var(--circle);
-    height: var(--circle);
-    font-size: 26px;
-  }
-
-  /* Inside Select, round the half-and-half icon, yellow marks show the clock
-     modes (level 5 and up): curved arrows left and right = follow the day and
-     night, straight arrows above and below = oppose it. See makeModeMarks. */
-  .mode-marks {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    color: var(--hud-accent);
-    pointer-events: none;
-  }
-
-  .mode-follow,
-  .mode-oppose {
-    display: none;
-  }
-
-  html[data-mode='follow'] .mode-follow,
-  html[data-mode='oppose'] .mode-oppose {
-    display: inline;
   }
 
   /* The four pad buttons sit on the same 3 x 3 grid as the walking pad, in
@@ -557,7 +573,9 @@ canvas {
 
 .sound-button {
   position: fixed;
-  top: calc(16px + env(safe-area-inset-top));
+  /* Under the theme button, lower than its own height: the compass chevrons
+     orbit that button and reach about 20px below it. */
+  top: calc(16px + var(--circle) + 28px + env(safe-area-inset-top));
   right: calc(14px + env(safe-area-inset-right));
   width: var(--circle);
   height: var(--circle);
@@ -597,14 +615,6 @@ canvas {
   border-radius: 2px;
   background: currentColor;
   transform: rotate(-45deg);
-}
-
-/* On a touch screen the theme button already sits top right, so sound goes just under it. */
-@media (pointer: coarse) {
-  .sound-button {
-    /* Lower than before: the compass chevrons orbit Select and reach about 20px below it. */
-    top: calc(16px + var(--circle) + 28px + env(safe-area-inset-top));
-  }
 }
 
 /* --- Controls that unlock with levels (updateControls in main.ts; levels in features.ts) --- */

@@ -82,9 +82,9 @@ The X key still works at any level (at level 8 it makes the machine wobble).
 
 ## The compass chevrons (levels 7 and 8)
 
-Three little chevrons orbit the round button in the top right corner (the
-Select button on a touch screen; on a computer, which has no Select button, the
-sound button that sits in that spot). They are drawn in one SVG laid over it
+Three little chevrons orbit the round day / night (Select) button in the top
+right corner, which is shown on every device (a computer user can click it as
+well as press Shift). They are drawn in one SVG laid over it
 (`src/compass.ts`). Each is a ^ shape drawn at the top and turned by a *screen
 heading* (degrees clockwise from up the screen, the same numbers the walking
 code uses).
@@ -101,7 +101,7 @@ code uses).
 The chevrons reach further than the screen corner allows (the button is only
 about 14px from the right edge), so the outermost, green chevron is partly cut
 off when it points right or up. That is a deliberate trade-off to keep every
-control in a fixed place. The sound button sits lower on a touch screen so the
+control in a fixed place. The sound button sits below it, lower than its own height, so the
 chevrons never cover it.
 
 `worldDirectionToHeading` is the inverse of `screenHeadingToWorld`: if a world

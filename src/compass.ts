@@ -8,8 +8,8 @@
 //         detector, slowly when far and faster when near
 //
 // It is a fixed-position overlay that sits exactly where the Select button is
-// (on a computer, where there is no Select button, that spot holds the sound
-// button instead), so the chevrons ring whichever round control is there.
+// (the round day / night button, now shown on computers as well as phones), so
+// the chevrons ring it.
 // They may stick out past the screen edge a little; that is accepted.
 //
 // Every chevron is drawn pointing UP from the centre and then turned by a
