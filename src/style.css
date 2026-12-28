@@ -401,39 +401,7 @@ html[data-mode='oppose'] .mode-oppose {
   }
 }
 
-/* --- M9: the machine prompt and the customise panel (src/customiseUi.ts) ---- */
-
-/* The hint at the top centre: a blue X disc, then a diamond (ready) or L9 (not yet). */
-.machine-prompt {
-  position: fixed;
-  top: calc(16px + env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 14px 4px 4px;
-  border-radius: 999px;
-  background: var(--button-fill);
-  color: var(--hud-accent);
-  font: bold 18px system-ui, sans-serif;
-  pointer-events: none;
-  z-index: 5;
-}
-
-.machine-prompt[data-state='short'] {
-  opacity: 0.6;
-}
-
-.machine-key {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2px solid var(--pad-x);
-  color: var(--pad-x);
-}
+/* --- M9: the customise panel (src/customiseUi.ts) ---- */
 
 .cust {
   position: fixed;
@@ -454,8 +422,7 @@ html[data-mode='oppose'] .mode-oppose {
   z-index: 8;
 }
 
-.cust[hidden],
-.machine-prompt[hidden] {
+.cust[hidden] {
   display: none;
 }
 
@@ -573,10 +540,12 @@ html[data-mode='oppose'] .mode-oppose {
 
 .sound-button {
   position: fixed;
-  /* Under the theme button, lower than its own height: the compass chevrons
-     orbit that button and reach about 20px below it. */
-  top: calc(16px + var(--circle) + 28px + env(safe-area-inset-top));
-  right: calc(14px + env(safe-area-inset-right));
+  /* Top row, level with the day / night button and the level circle, and in the
+     same column as the X button: the right pad is three circles with 4px gaps,
+     14px from the edge, and X is its left column, so X's right edge is two
+     circles and two gaps in from the pad's right edge. */
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(14px + 2 * var(--circle) + 8px + env(safe-area-inset-right));
   width: var(--circle);
   height: var(--circle);
   padding: 0;
