@@ -136,3 +136,8 @@ test('north (-z) is straight up the screen at yaw 0 and swings round as the view
   near(worldDirectionToHeading(0, -1, 90), 90);
   near(worldDirectionToHeading(0, -1, 270), 270);
 });
+
+test('the compass north, the world diagonal (-1, -1), is straight up at the starting view (yaw 45)', () => {
+  near(worldDirectionToHeading(-1, -1, 45), 0);
+  near(worldDirectionToHeading(-1, -1, 135), 90); // turn the view a quarter and it swings to the right
+});

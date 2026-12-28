@@ -505,6 +505,15 @@ function beaconLit(dt: number, distance: number): boolean {
   return beaconPhase % 1 < 0.5;
 }
 
+/**
+ * "North" for the compass. The terrain squares line up with the world's x and z
+ * axes, and the starting camera (yaw 45) looks along their diagonal, so the world
+ * axes run diagonally across the screen. Pure -z would therefore point up-right at
+ * the start. Using the diagonal (-1, -1) instead makes north "up the screen" in the
+ * starting view, which is also the way he walks when you press up.
+ */
+const NORTH = { x: -1, z: -1 };
+
 /** Place the machine, switch on its solidity, and work out whether he is next to it. */
 function updateMachine(dt: number): void {
   const size = world.size;
@@ -522,13 +531,15 @@ function updateMachine(dt: number): void {
   machine.setNear(machineNear);
   machine.update(dt);
   const level = progress.level;
-  // The compass (round the top right button): world north is -z; the screen heading of any world direction
+  // The compass (round the top right button): "north" is the world diagonal (-1, -1), which
+  // at the starting view is straight up the screen, i.e. diagonally across the terrain squares.
+  // The screen heading of any world direction
   // depends on where the camera is (worldDirectionToHeading).
   const yaw = rig.currentYawDegrees;
   const machineChevron = hasMachineChevron(level) && shown && machine.shown && !ui.isOpen;
   compass.set({
     compass: hasCompass(level),
-    north: worldDirectionToHeading(0, -1, yaw),
+    north: worldDirectionToHeading(NORTH.x, NORTH.z, yaw),
     facing: hero.facing,
     machine: machineChevron ? worldDirectionToHeading(dx, dz, yaw) : null,
     machineLit: beaconLit(dt, Math.sqrt(dx * dx + dz * dz)),

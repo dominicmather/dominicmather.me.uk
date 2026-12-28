@@ -1,7 +1,8 @@
 // THE COMPASS (levels 7 and 8): three little chevrons (^) that orbit the round
 // theme button in the top right corner, red nearest the button, then blue,
 // then green outermost:
-//   red   world north (-z): always the same way in the world, so it swings
+//   red   "north", the world diagonal that is straight up the screen at the
+//         starting view: always the same way in the world, so it swings
 //         round the button as the view turns
 //   blue  the way he faces on the screen
 //   green the way to the machine (level 8 and up); it blinks like a metal
