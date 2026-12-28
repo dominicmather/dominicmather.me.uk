@@ -61,9 +61,17 @@ canvas {
 :root {
   /* One size for every round control: the level circle, Select and the eight
      pad buttons. A little bigger than before (60px), but never so big that two
-     3 x 3 pads stop fitting side by side on a narrow phone (6 buttons across,
-     with the gaps and margins taking 52px of the width). */
-  --circle: min(60px, calc((100vw - 52px) / 6));
+     3 x 3 pads stop fitting side by side on a narrow phone. Across the screen
+     we need: 6 circles, the two side margins (--edge, which itself depends on
+     the circle: 0.39 circle + 1px each), 16px of gaps inside the pads and 8px
+     between them. 6c + 2(0.39c + 1) + 24 = 6.78c + 26, hence the sum below. */
+  --circle: min(60px, calc((100vw - 26px) / 6.78));
+  /* The margin from the screen edge for every control, on all four sides of the
+     top row and the left and right of the pads, so everything stays aligned and
+     symmetric. It is just big enough for the outermost compass chevron (which
+     orbits the day / night button and reaches 0.89 of a circle from its centre)
+     to stay on screen: edge + half a circle >= 0.89 circle. Never less than 14px. */
+  --edge: max(14px, calc(var(--circle) * 0.39 + 1px));
   /* The level circle's grey disc is exactly one --circle; the yellow ring
      fills round the OUTSIDE of it, so its box is bigger by the ring's width.
      The disc is 78% of the box (see .hud-disc), hence the division. */
@@ -72,12 +80,14 @@ canvas {
 
 .hud {
   position: fixed;
-  top: calc(12px + env(safe-area-inset-top));
+  /* The level circle's centre is level with the day / night button's centre:
+     that button's top is --edge, its centre --edge + half a circle. */
+  top: calc(var(--edge) - (var(--hud-box) - var(--circle)) / 2 + env(safe-area-inset-top));
   /* The grey disc (not the bigger box with its ring) lines up with the left
-     button of the walking pad below: both centres sit 14px + half a circle
+     button of the walking pad below: both centres sit --edge + half a circle
      from the edge. The box is wider than the disc by --hud-box - --circle,
      so move it out by half of that. */
-  left: calc(14px - (var(--hud-box) - var(--circle)) / 2 + env(safe-area-inset-left));
+  left: calc(var(--edge) - (var(--hud-box) - var(--circle)) / 2 + env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -214,9 +224,9 @@ canvas {
    media query below so computers get it too. */
 .touch-select {
   position: fixed;
-  top: calc(16px + env(safe-area-inset-top));
-  /* Same 14px edge margin as the B button, so the two share a centre line. */
-  right: calc(14px + env(safe-area-inset-right));
+  top: calc(var(--edge) + env(safe-area-inset-top));
+  /* Same edge margin as the A button column, so the two share a centre line. */
+  right: calc(var(--edge) + env(safe-area-inset-right));
   width: var(--circle);
   height: var(--circle);
   padding: 0;
@@ -276,7 +286,7 @@ html[data-mode='oppose'] .mode-oppose {
 
     /* Keep clear of the rounded corners and home bar on modern phones.
        env(safe-area-inset-*) is the notch/home-bar size, 0 where there is none. */
-    right: calc(14px + env(safe-area-inset-right));
+    right: calc(var(--edge) + env(safe-area-inset-right));
     bottom: calc(20px + env(safe-area-inset-bottom));
   }
 
@@ -308,7 +318,7 @@ html[data-mode='oppose'] .mode-oppose {
     grid-template-rows: repeat(3, var(--pad-size));
     gap: 4px;
     position: fixed;
-    left: calc(14px + env(safe-area-inset-left));
+    left: calc(var(--edge) + env(safe-area-inset-left));
     bottom: calc(20px + env(safe-area-inset-bottom));
   }
 
@@ -542,10 +552,10 @@ html[data-mode='oppose'] .mode-oppose {
   position: fixed;
   /* Top row, level with the day / night button and the level circle, and in the
      same column as the X button: the right pad is three circles with 4px gaps,
-     14px from the edge, and X is its left column, so X's right edge is two
+     --edge from the edge, and X is its left column, so X's right edge is two
      circles and two gaps in from the pad's right edge. */
-  top: calc(16px + env(safe-area-inset-top));
-  right: calc(14px + 2 * var(--circle) + 8px + env(safe-area-inset-right));
+  top: calc(var(--edge) + env(safe-area-inset-top));
+  right: calc(var(--edge) + 2 * var(--circle) + 8px + env(safe-area-inset-right));
   width: var(--circle);
   height: var(--circle);
   padding: 0;
@@ -604,8 +614,8 @@ html[data-mode='oppose'] .mode-oppose {
    sound button (computer) occupies; the chevrons orbit outside it. */
 .compass {
   position: fixed;
-  top: calc(16px + env(safe-area-inset-top));
-  right: calc(14px + env(safe-area-inset-right));
+  top: calc(var(--edge) + env(safe-area-inset-top));
+  right: calc(var(--edge) + env(safe-area-inset-right));
   width: var(--circle);
   height: var(--circle);
   pointer-events: none;
@@ -622,11 +632,11 @@ html[data-mode='oppose'] .mode-oppose {
 
 .compass-chevron-casing {
   stroke: rgba(0, 0, 0, 0.55);
-  stroke-width: 9;
+  stroke-width: 7.3;
 }
 
 .compass-chevron-line {
-  stroke-width: 4.6;
+  stroke-width: 2.9;
 }
 
 .compass-north .compass-chevron-line {

@@ -66,6 +66,7 @@ Edit any file in `src/` and save: the browser updates instantly.
 | `npm run dev`       | Development server with instant reload                          |
 | `npm run typecheck` | Check the types (Vite does not do this itself)                  |
 | `npm test`          | Run the unit tests                                              |
+| `npm run check:layout` | Check no control overlaps or leaves the screen (phones, portrait and landscape; needs Playwright, see the script) |
 | `npm run build`     | Type check, then build the finished site into `dist/`           |
 | `npm run preview`   | Serve the built `dist/` locally, to check it before deploying   |
 

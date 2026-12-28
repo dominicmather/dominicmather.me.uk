@@ -102,11 +102,19 @@ code uses).
   nearest copy across the world's seam), also via `worldDirectionToHeading`.
   It blinks (see above).
 
-The chevrons reach further than the screen corner allows (the button is only
-about 14px from the right edge), so the outermost, green chevron is partly cut
-off when it points right or up. That is a deliberate trade-off to keep every
-control in a fixed place. The sound button sits below it, lower than its own height, so the
-chevrons never cover it.
+The chevrons are thin (about 3px lines) with 7 unit legs, and the outermost,
+green one reaches 0.89 of a button's width from the button's centre. To keep it
+on screen, every control uses one margin from the screen edge, the CSS variable
+`--edge` (about 0.39 of a circle plus 1px, never under 14px). The level circle,
+walking pad, day / night button, right pad, sound button and compass all use
+it, so the layout stays aligned and left-right symmetric; the level circle's
+centre is level with the day / night button's centre. `--circle` is sized so
+the two pads and both margins still fit on a narrow phone.
+
+`npm run check:layout` (`scripts/check-layout.mjs`, needs Playwright; see the
+file header) opens the built game at eight phone sizes, portrait and
+landscape, and fails if any control or chevron leaves the screen, any two
+controls overlap, or the things that should line up do not.
 
 `worldDirectionToHeading` is the inverse of `screenHeadingToWorld`: if a world
 direction is (sin a, -cos a) with a = heading - yaw, then a = atan2(x, -z) and
