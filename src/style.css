@@ -602,7 +602,8 @@ canvas {
 /* On a touch screen the theme button already sits top right, so sound goes just under it. */
 @media (pointer: coarse) {
   .sound-button {
-    top: calc(16px + var(--circle) + 10px + env(safe-area-inset-top));
+    /* Lower than before: the compass chevrons orbit Select and reach about 20px below it. */
+    top: calc(16px + var(--circle) + 28px + env(safe-area-inset-top));
   }
 }
 
@@ -618,32 +619,45 @@ canvas {
   box-shadow: 0 0 14px var(--pad-colour);
 }
 
-/* --- The compass chevrons round the level circle (src/hud.ts) --------------- */
-/* Red = world north, blue = the way he faces, green = the machine (level 8+). */
-.hud-compass {
+/* --- The compass chevrons round the top right button (src/compass.ts) ------- */
+/* Red = world north, blue = the way he faces, green = the machine (level 8+).
+   The box is exactly one round control, in the spot Select (touch) or the
+   sound button (computer) occupies; the chevrons orbit outside it. */
+.compass {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  width: var(--circle);
+  height: var(--circle);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.compass svg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: visible;
-  pointer-events: none;
 }
 
-.hud-chevron-casing {
+.compass-chevron-casing {
   stroke: rgba(0, 0, 0, 0.55);
-  stroke-width: 5.2;
+  stroke-width: 9;
 }
 
-.hud-chevron-line {
-  stroke-width: 2.6;
+.compass-chevron-line {
+  stroke-width: 4.6;
 }
 
-.hud-chevron-north .hud-chevron-line {
+.compass-north .compass-chevron-line {
   stroke: var(--pad-a);
 }
 
-.hud-chevron-facing .hud-chevron-line {
+.compass-facing .compass-chevron-line {
   stroke: var(--pad-x);
 }
 
-.hud-chevron-machine .hud-chevron-line {
+.compass-machine .compass-chevron-line {
   stroke: var(--pad-b);
 }
