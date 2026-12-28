@@ -76,10 +76,13 @@ export function addCompass(parent: HTMLElement): Compass {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('aria-hidden', 'true');
-  // The button's own edge is 50 units out. Orbits sit just outside it, 10 units apart.
-  const north = makeChevron('compass-north', 60, 6);
-  const facing = makeChevron('compass-facing', 70, 6);
-  const machine = makeChevron('compass-machine', 80, 6);
+  // The button's own edge is 50 units out. Orbits sit just outside it, 12 units apart.
+  // The legs are 1px (about 1.7 units on a 60px button) longer and the lines 1px
+  // thinner than the first version; --edge in style.css is sized so the outermost
+  // chevron (tip 85 units out) stays on screen.
+  const north = makeChevron('compass-north', 61, 7.2);
+  const facing = makeChevron('compass-facing', 73, 7.2);
+  const machine = makeChevron('compass-machine', 85, 7.2);
   svg.append(north.group, facing.group, machine.group);
   box.append(svg);
   parent.appendChild(box);
