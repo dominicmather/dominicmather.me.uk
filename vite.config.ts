@@ -7,6 +7,8 @@
 // You can think of the build step a bit like `cdk synth`: it turns your
 // source into the thing that actually gets deployed.
 
+import { resolve } from 'node:path';
+
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -21,6 +23,15 @@ export default defineConfig({
   build: {
     // Modern browsers only; no need to translate to older JavaScript.
     target: 'es2022',
+
+    // Two pages: the start menu at the site root and the game under /v1/ (see
+    // docs/11-start-menu.md). Vite follows every page listed here.
+    rollupOptions: {
+      input: {
+        menu: resolve(import.meta.dirname, 'index.html'),
+        v1: resolve(import.meta.dirname, 'v1/index.html'),
+      },
+    },
 
     // Source maps let your browser's developer tools show the original
     // TypeScript when you debug, instead of the bundled output.

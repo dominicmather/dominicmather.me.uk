@@ -2,24 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-
-    <!-- Makes the page fit phone screens instead of being zoomed out. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
     <title>Dominic Mather</title>
   </head>
   <body>
     <!--
-      An empty container. Three.js creates a <canvas> element (the surface
-      it draws on) and src/main.ts places it inside this div.
+      The start menu. The game itself now lives in v1/index.html (see
+      docs/11-start-menu.md for why). This page only lists the versions.
     -->
     <div id="app"></div>
-
-    <!--
-      The entry point of the whole game. type="module" means the file can use
-      `import` / `export`. Vite follows the imports from here to find every
-      other file that needs bundling.
-    -->
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/menu/menuMain.ts"></script>
   </body>
 </html>

@@ -10,6 +10,7 @@
 //   3. the things that should line up do: the level circle with the left walking
 //      button, the day / night button with the A button, the sound button with the
 //      X button, and the left and right margins are equal.
+// It then does checks 1 and 2 for the start menu (its list rows against its controls).
 //
 // Run:  npm run build && npm run check:layout
 // It needs Playwright, which is not a normal dependency of the game:
@@ -18,7 +19,7 @@
 //   node scripts/check-layout.mjs shots/
 
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 
 let chromium;
@@ -45,12 +46,14 @@ const VIEWPORTS = [
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const server = createServer((request, response) => {
-  const path = normalize(join(DIST, request.url.split('?')[0]));
-  const file = existsSync(path) && extname(path) ? path : join(DIST, 'index.html');
+  let path = normalize(join(DIST, request.url.split('?')[0]));
+  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html'); // /v1/ -> /v1/index.html
+  const file = existsSync(path) ? path : join(DIST, 'index.html');
   response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
   response.end(readFileSync(file));
 }).listen(0);
-const base = `http://localhost:${server.address().port}/`;
+const site = `http://localhost:${server.address().port}/`;
+const base = `${site}v1/`; // the game lives in the v1 folder; the start menu is the site root
 
 const overlaps = (a, b) => a.left < b.right - 0.01 && b.left < a.right - 0.01 && a.top < b.bottom - 0.01 && b.top < a.bottom - 0.01;
 let failures = 0;
@@ -144,6 +147,42 @@ for (const [width, height] of VIEWPORTS) {
   if (shotsDir) await page.screenshot({ path: join(shotsDir, `layout-${width}x${height}.png`) });
   await page.context().close();
 }
+
+// --- The start menu (site root): rows and controls must not overlap or leave the screen.
+for (const [width, height] of VIEWPORTS) {
+  const page = await (
+    await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })
+  ).newPage();
+  page.on('pageerror', (error) => check(false, `menu page error: ${error}`));
+  await page.goto(`${site}?theme=night`);
+  await page.waitForSelector('.menu-item');
+  await page.waitForTimeout(300);
+  const found = await page.evaluate(() => {
+    const rect = (element) => {
+      const r = element.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    };
+    const things = { 'level circle': rect(document.querySelector('.hud-ring')), 'day/night': rect(document.querySelector('.touch-select')), sound: rect(document.querySelector('.sound-button')), title: rect(document.querySelector('.menu-title')) };
+    document.querySelectorAll('.touch-dpad button').forEach((b, i) => (things[`dpad ${i}`] = rect(b)));
+    document.querySelectorAll('.menu-item').forEach((b, i) => (things[`row ${i}`] = rect(b)));
+    return things;
+  });
+  const label = `menu ${width}x${height} ${width > height ? 'landscape' : 'portrait'}`;
+  const before = failures;
+  for (const [name, r] of Object.entries(found)) {
+    check(r.left >= -0.5 && r.top >= -0.5 && r.right <= width + 0.5 && r.bottom <= height + 0.5, `${label}: ${name} leaves the screen`);
+  }
+  const names = Object.keys(found);
+  for (let i = 0; i < names.length; i++) {
+    for (let j = i + 1; j < names.length; j++) {
+      check(!overlaps(found[names[i]], found[names[j]]), `${label}: ${names[i]} overlaps ${names[j]}`);
+    }
+  }
+  console.log(`${failures === before ? 'PASS' : 'FAIL'} ${label}`);
+  if (shotsDir) await page.screenshot({ path: join(shotsDir, `menu-${width}x${height}.png`) });
+  await page.context().close();
+}
+
 await browser.close();
 server.close();
 if (failures > 0) {
