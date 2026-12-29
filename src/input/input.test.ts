@@ -158,3 +158,16 @@ test('press and release work for other sources, such as a finger', () => {
   input.release('left', 'pointer-1');
   assert.deepEqual([...input.heldDirections()], []);
 });
+
+test('onDirectionPress fires once per fresh press, not for repeats or a second key', () => {
+  const { input, down, up } = setup();
+  const seen: string[] = [];
+  input.onDirectionPress((direction) => seen.push(direction));
+  down('KeyS');
+  down({ code: 'KeyS', repeat: true });
+  down('ArrowDown'); // already held by the other key
+  up('KeyS');
+  up('ArrowDown');
+  down('KeyD');
+  assert.deepEqual(seen, ['down', 'right']);
+});

@@ -3,7 +3,7 @@
 A procedurally generated, isometric exploration game for a small explorer,
 built as a learning project with TypeScript, Vite and Three.js.
 
-**Status:** M10, "Sound". A small pink tetrahedron walks and jumps round a
+**Status:** M10, "Sound", plus a start menu (see [docs/11-start-menu.md](docs/11-start-menu.md)). A small pink tetrahedron walks and jumps round a
 big wrapping world of blocky hills, valleys, rippling water and snowy peaks
 built from a seed (the same seed always makes the same land), in a dark glowing
 "Grid night" look or a bright "Toy-box day" look. Spinning Platonic solids
@@ -59,7 +59,8 @@ npm install      # download the dependencies (once)
 npm run dev      # start the dev server, then open the address it prints
 ```
 
-Edit any file in `src/` and save: the browser updates instantly.
+Edit any file in `src/` and save: the browser updates instantly. The start menu
+is the home page; the game is at `/v1/` (press right on V1.0).
 
 | Command             | What it does                                                    |
 | ------------------- | --------------------------------------------------------------- |
@@ -94,7 +95,9 @@ minified and published the files as they were.
 ## What is in here
 
 ```
-index.html                  The page: one empty <div> and one <script>
+index.html                  The start menu page (V1.0 / V2.0)
+v1/index.html               The game itself, served at /v1/
+src/menu/                   The start menu: version list, saved-progress summary, entry point
 src/main.ts                 Wires the pieces together
 src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning

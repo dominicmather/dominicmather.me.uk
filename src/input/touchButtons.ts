@@ -24,13 +24,19 @@ const DIRECTION_BUTTONS: ReadonlyArray<readonly [Direction, string, string]> = [
 ];
 
 /** Create the buttons inside `container` and wire them to `input`. */
-export function addTouchButtons(container: HTMLElement, input: Input): void {
+export function addTouchButtons(container: HTMLElement, input: Input, options: { menu?: boolean } = {}): void {
   const dpad = document.createElement('div');
   dpad.className = 'touch-dpad';
   for (const [direction, symbol, label] of DIRECTION_BUTTONS) {
     dpad.appendChild(makeDirectionButton(direction, symbol, label, input));
   }
   container.appendChild(dpad);
+
+  // The start menu only has the walking pad and the day / night button.
+  if (options.menu) {
+    addSelectButton(container, input);
+    return;
+  }
 
   const pad = document.createElement('div');
   pad.className = 'touch-pad';
@@ -45,6 +51,11 @@ export function addTouchButtons(container: HTMLElement, input: Input): void {
 
   // Select (switch theme): a small button in the top corner, out of the way of
   // the walking and turning buttons, since it is used far less often.
+  addSelectButton(container, input);
+}
+
+/** The round day / night button (the half-and-half icon), top right. */
+function addSelectButton(container: HTMLElement, input: Input): void {
   const select = makeButton('Select', 'Switch between night and day', input);
   select.textContent = '\u25D0'; // a half-filled circle
   select.className = 'touch-button touch-select';

@@ -74,6 +74,10 @@ export class Input {
   // W and ArrowUp together, then letting go of W, keeps walking.
   private readonly sources = new Map<Direction, Set<string>>();
 
+  // Functions waiting for a direction to be newly pressed (menus use these; the
+  // walking game polls heldDirections() instead).
+  private readonly pressListeners: Array<(direction: Direction) => void> = [];
+
   // Held directions in the order they were pressed, oldest first. The hero
   // needs the ORDER: with 4 directions the most recent press wins.
   private readonly pressOrder: Direction[] = [];
@@ -86,6 +90,11 @@ export class Input {
     // address bar), the browser never sends the "keyup". Without this the hero
     // would walk off by himself and never stop.
     target.addEventListener('blur', () => this.releaseAll());
+  }
+
+  /** Run `handler` each time a direction goes from not held to held (a fresh press, not a repeat). */
+  onDirectionPress(handler: (direction: Direction) => void): void {
+    this.pressListeners.push(handler);
   }
 
   /** Run `handler` every time `action` happens. */
@@ -124,7 +133,10 @@ export class Input {
     }
     const wasHeld = holders.size > 0;
     holders.add(source);
-    if (!wasHeld) this.pressOrder.push(direction);
+    if (!wasHeld) {
+      this.pressOrder.push(direction);
+      for (const listener of this.pressListeners) listener(direction);
+    }
   }
 
   /** The matching release of `press`. */
