@@ -97,7 +97,7 @@ minified and published the files as they were.
 ```
 index.html                  The start menu page (V1.0 / V2.0)
 v1/index.html               The game itself, served at /v1/
-src/menu/                   The start menu: version list, saved-progress summary, entry point
+src/menu/                   The start menu: version list, entry point
 src/main.ts                 Wires the pieces together
 src/math/                   Angle, smoothing, seed and noise maths, with tests
 src/iso/                    The isometric camera and its snapped turning
