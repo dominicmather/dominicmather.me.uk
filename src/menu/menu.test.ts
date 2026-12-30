@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import { EMPTY_SUMMARY, readSummary, summariseSaves } from './summary.ts';
 import { VERSIONS, moveSelection } from './versions.ts';
 
-test('the menu lists V1.0 (a real page) then V2.0 (not ready)', () => {
+test('the menu lists V1.0 (this site) then V2.0 (its own subdomain)', () => {
   assert.deepEqual(VERSIONS.map((v) => v.label), ['V1.0', 'V2.0']);
   assert.ok(VERSIONS[0]?.url);
-  assert.equal(VERSIONS[1]?.url, null);
+  assert.equal(VERSIONS[1]?.url, 'https://iso-v2.dominicmather.me.uk/');
 });
 
 test('moving the selection stops at the ends', () => {

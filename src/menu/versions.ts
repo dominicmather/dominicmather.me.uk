@@ -15,7 +15,9 @@ export interface Version {
 
 export const VERSIONS: readonly Version[] = [
   { label: 'V1.0', url: './v1/' },
-  { label: 'V2.0', url: null },
+  // V2.0 lives in its own repository (dominicmather/iso-v2.dominicmather.me.uk),
+  // published by GitHub Pages on its own subdomain.
+  { label: 'V2.0', url: 'https://iso-v2.dominicmather.me.uk/' },
 ];
 
 /**
