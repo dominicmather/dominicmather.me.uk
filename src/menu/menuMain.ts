@@ -21,9 +21,8 @@ import { addSoundButton } from '../audio/soundButton.ts';
 import { addHud } from '../hud.ts';
 import { Input } from '../input/input.ts';
 import { addTouchButtons } from '../input/touchButtons.ts';
-import { nextMode, themeForMode, type ThemeMode, CLOCK_MODES_LEVEL } from '../themeMode.ts';
+import { nextMode, themeForMode, type ThemeMode } from '../themeMode.ts';
 import { browserStore, chooseInitialMode, rememberMode } from '../themeStore.ts';
-import { readSummary } from './summary.ts';
 import { VERSIONS, moveSelection } from './versions.ts';
 
 /** How long V2.0 "does nothing" for, in milliseconds. */
@@ -35,9 +34,13 @@ if (!container) throw new Error('index.html needs a <div id="app">');
 // --- Theme: the same night / day choice the game uses (it is remembered in the
 // same place, so picking day here means the game opens in day too). -------------
 const store = browserStore();
-const summary = readSummary(typeof localStorage === 'undefined' ? null : localStorage);
+// The menu is separate from any one version, so it shows a fixed, empty meter
+// (L0, 0 bits) and offers only the basic day/night choice. Saves belong to each
+// version's own site and are not read here.
+const MENU_LEVEL = 0;
+const MENU_BITS = 0;
 const params = new URLSearchParams(window.location.search);
-let mode: ThemeMode = chooseInitialMode(params.get('theme'), store, summary.highest >= CLOCK_MODES_LEVEL);
+let mode: ThemeMode = chooseInitialMode(params.get('theme'), store, false);
 const applyMode = (): void => {
   const theme = themeForMode(mode, new Date());
   document.documentElement.dataset.theme = theme.id;
@@ -136,11 +139,11 @@ input.onDirectionPress((direction) => {
 input.on('Start', start);
 input.on('Select', () => {
   audio.play([76, 69], { step: 0.08, length: 0.25, gain: 0.3 });
-  mode = nextMode(mode, summary.highest);
+  mode = nextMode(mode, MENU_LEVEL);
   rememberMode(mode, store);
   applyMode();
 });
 addTouchButtons(document.body, input, { menu: true });
 addSoundButton(document.body, audio);
-addHud(document.body).set({ bits: summary.bits, level: summary.level, fraction: summary.fraction });
+addHud(document.body).set({ bits: MENU_BITS, level: MENU_LEVEL, fraction: 0 });
 show();

@@ -19,9 +19,9 @@ Controls: up/down choose a version, right (or Enter, or tapping the selected
 row) starts it. V2.0 goes to https://iso-v2.dominicmather.me.uk/ (its own repo). A version with
 `url: null` would instead pulse "..." for a moment and return to the menu.
 
-The level circle shows your best saved V1 progress, read from `localStorage`
-by `src/menu/summary.ts`. It is read leniently: broken or missing saves simply
-show level 1.
+The level circle is fixed at L0 and 0 bits (constants in `menuMain.ts`). The
+menu does not know about any version's saves, which keeps it independent of
+them, and only offers the basic day/night choice.
 
 ## Hosting several versions on the free tier
 
@@ -40,8 +40,8 @@ Yes, it is possible, free. Things worth knowing (from GitHub's Pages docs):
 - GitHub Pages cannot do real HTTP redirects. The menu page is the redirect:
   it links to wherever each version lives, so only a URL in `versions.ts` changes.
 - `localStorage` is per **origin** (the whole subdomain). Moving V1 to its own
-  subdomain means saves made at `/v1/` do not follow it. The menu's progress
-  summary would then show level 1 unless a hand-over step is added.
+  subdomain means saves made at `/v1/` do not follow it (a hand-over step would be
+  needed).
 - GitHub **organisations** do not unlock anything extra for Pages here; they
   help only for tidiness (one place to group the repos). **Submodules** are not
   needed: each version is simply its own repo with its own deploy workflow.
