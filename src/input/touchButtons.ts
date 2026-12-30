@@ -24,7 +24,7 @@ const DIRECTION_BUTTONS: ReadonlyArray<readonly [Direction, string, string]> = [
 ];
 
 /** Create the buttons inside `container` and wire them to `input`. */
-export function addTouchButtons(container: HTMLElement, input: Input, options: { menu?: boolean } = {}): void {
+export function addTouchButtons(container: HTMLElement, input: Input): void {
   const dpad = document.createElement('div');
   dpad.className = 'touch-dpad';
   for (const [direction, symbol, label] of DIRECTION_BUTTONS) {
@@ -32,25 +32,7 @@ export function addTouchButtons(container: HTMLElement, input: Input, options: {
   }
   container.appendChild(dpad);
 
-  // The start menu only has the walking pad and the day / night button.
-  if (options.menu) {
-    addSelectButton(container, input);
-    return;
-  }
-
-  const pad = document.createElement('div');
-  pad.className = 'touch-pad';
-
-  pad.append(
-    makeButton('Y', 'Jump', input),
-    makeButton('X', 'Use the machine', input),
-    makeButton('B', 'Turn view clockwise', input),
-    makeButton('A', 'Turn view anticlockwise', input),
-  );
-  container.appendChild(pad);
-
-  // Select (switch theme): a small button in the top corner, out of the way of
-  // the walking and turning buttons, since it is used far less often.
+  // The day / night button, top right.
   addSelectButton(container, input);
 }
 

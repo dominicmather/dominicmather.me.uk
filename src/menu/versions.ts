@@ -2,9 +2,8 @@
 // round it. Pure data and arithmetic, so it can be unit tested.
 //
 // To add a version: add one entry here. `url` is where "start" sends the
-// browser. Today V1.0 is a folder inside this same site ('./v1/'). The plan
-// (docs/11-start-menu.md) is for each version to move to its own repository and
-// subdomain, e.g. 'https://v1.dominicmather.me.uk/'; only this URL changes.
+// browser. Each version lives in its own repository and subdomain (see
+// docs/11-start-menu.md); this site is only the menu that links to them.
 
 export interface Version {
   /** What the menu shows. */
@@ -14,7 +13,7 @@ export interface Version {
 }
 
 export const VERSIONS: readonly Version[] = [
-  { label: 'V1.0', url: './v1/' },
+  { label: 'V1.0', url: 'https://iso-v1.dominicmather.me.uk/' },
   // V2.0 lives in its own repository (dominicmather/iso-v2.dominicmather.me.uk),
   // published by GitHub Pages on its own subdomain.
   { label: 'V2.0', url: 'https://iso-v2.dominicmather.me.uk/' },

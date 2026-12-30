@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "A procedurally generated isometric exploration game, built as a learning project.",
+  "description": "The start menu for dominicmather.me.uk, linking to each version of the isometric game.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -15,12 +15,8 @@
   "engines": {
     "node": ">=22.18"
   },
-  "dependencies": {
-    "three": "^0.188.0"
-  },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }

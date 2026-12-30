@@ -11,7 +11,7 @@
 //   day / night: Select (Shift) or the half-moon button
 //   M          : sound on / off
 //
-// V1.0 is the game that lives in the ./v1/ folder. V2.0 is a placeholder: starting
+// V1.0 is the game on its own subdomain. V2.0 is a placeholder: starting
 // it just pauses for a moment and does nothing.
 
 import '../style.css';
@@ -143,7 +143,7 @@ input.on('Select', () => {
   rememberMode(mode, store);
   applyMode();
 });
-addTouchButtons(document.body, input, { menu: true });
+addTouchButtons(document.body, input);
 addSoundButton(document.body, audio);
 addHud(document.body).set({ bits: MENU_BITS, level: MENU_LEVEL, fraction: 0 });
 show();
