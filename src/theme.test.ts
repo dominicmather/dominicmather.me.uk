@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { colourRamp, gridNight, nextTheme, THEMES, toyBoxDay, themeById } from './theme.ts';
-import { LEVELS } from './world/terrain.ts';
 
 const channels = (c: number): [number, number, number] => [(c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff];
 const brightness = (c: number): number => {
@@ -27,13 +26,6 @@ test('colourRamp holds the first colour before the first stop and the last after
   const ramp = colourRamp([[1, 0x112233], [2, 0x445566]], 4);
   assert.equal(ramp[0], 0x112233);
   assert.equal(ramp[3], 0x445566);
-});
-
-test('every theme has exactly one terrain colour per level, all valid colours', () => {
-  for (const theme of THEMES) {
-    assert.equal(theme.terrain.levels.length, LEVELS, theme.name);
-    for (const colour of theme.terrain.levels) assert.ok(Number.isInteger(colour) && colour >= 0 && colour <= 0xffffff, theme.name);
-  }
 });
 
 test('themes have distinct ids and look the ids up', () => {
@@ -72,7 +64,7 @@ test('the hero stands out from every terrain colour in every theme', () => {
 test('the highest level is lighter than the lowest, and water is bluer than mud, in every theme', () => {
   for (const theme of THEMES) {
     const levels = theme.terrain.levels;
-    assert.ok(brightness(levels[LEVELS - 1]!) > brightness(levels[0]!), theme.name);
+    assert.ok(brightness(levels[theme.terrain.levels.length - 1]!) > brightness(levels[0]!), theme.name);
     const [, , waterBlue] = channels(levels[0]!);
     const [mudRed, , mudBlue] = channels(levels[3]!);
     assert.ok(waterBlue > mudBlue && waterBlue > mudRed * 0.5, `${theme.name}: water should look like water`);
@@ -83,6 +75,6 @@ test('the glints can be seen against the surface they sparkle on (white added to
   // Additive white cannot show on a colour that is already white; there must be headroom.
   for (const theme of THEMES) {
     assert.ok(brightness(theme.terrain.levels[0]!) < 200, `${theme.name}: water too bright for ripples`);
-    assert.ok(brightness(theme.terrain.levels[LEVELS - 1]!) < 254.5 || theme === gridNight, `${theme.name}: snow has no headroom for glints`);
+    assert.ok(brightness(theme.terrain.levels[theme.terrain.levels.length - 1]!) < 254.5 || theme === gridNight, `${theme.name}: snow has no headroom for glints`);
   }
 });

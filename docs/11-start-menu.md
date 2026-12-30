@@ -1,16 +1,16 @@
 # The start menu, and how to host many versions
 
-## What changed
+## What this repository is
 
-The home page is now a small start menu. The game moved, untouched, to `/v1/`.
+This repository now holds only the start menu. Each version of the game lives in
+its own repository and subdomain, and the menu just links to them. (The game's
+code used to live here; it is in the git history, and was copied to
+`dominicmather/iso-v1.dominicmather.me.uk`.)
 
 - `index.html` (root): the menu. Its script is `src/menu/menuMain.ts`.
-- `v1/index.html`: the old home page, which loads `src/main.ts` as before.
-- `vite.config.ts` now has **two inputs** (`build.rollupOptions.input`), because
-  Vite normally builds one HTML page. Each input becomes its own page in `dist/`,
-  and they share the bundled code (Three.js, the CSS).
+- `vite.config.ts` builds that single page into `dist/`.
 
-The menu reuses the game's pieces: `Input` (keys and touch), `AudioEngine`,
+The menu reuses a few pieces of the game: `Input` (keys and touch), `AudioEngine`,
 the HUD circle, the theme buttons. Only one new thing was needed in `Input`:
 `onDirectionPress`, which fires once per *fresh* press (a held key does not
 repeat), so holding Down does not race through the list.
@@ -40,15 +40,16 @@ Yes, it is possible, free. Things worth knowing (from GitHub's Pages docs):
 - GitHub Pages cannot do real HTTP redirects. The menu page is the redirect:
   it links to wherever each version lives, so only a URL in `versions.ts` changes.
 - `localStorage` is per **origin** (the whole subdomain). Moving V1 to its own
-  subdomain means saves made at `/v1/` do not follow it (a hand-over step would be
-  needed).
+  subdomain means saves made earlier at `/v1/` on this domain do not follow it (a
+  hand-over step would be needed).
 - GitHub **organisations** do not unlock anything extra for Pages here; they
   help only for tidiness (one place to group the repos). **Submodules** are not
   needed: each version is simply its own repo with its own deploy workflow.
 
-Decision: V1 stays under `/v1/` (no DNS work, saves keep working). V2 has its
-own repository, `dominicmather/iso-v2.dominicmather.me.uk`, and the V2.0 row
-points at `https://iso-v2.dominicmather.me.uk/`.
+Decision: every version has its own repository and subdomain. V1.0 is
+`dominicmather/iso-v1.dominicmather.me.uk` at `https://iso-v1.dominicmather.me.uk/`
+and V2.0 is `dominicmather/iso-v2.dominicmather.me.uk` at
+`https://iso-v2.dominicmather.me.uk/`.
 
 ### One-off setup for the V2 subdomain (done on GitHub and at the DNS host)
 
