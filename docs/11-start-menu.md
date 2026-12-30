@@ -16,8 +16,8 @@ the HUD circle, the theme buttons. Only one new thing was needed in `Input`:
 repeat), so holding Down does not race through the list.
 
 Controls: up/down choose a version, right (or Enter, or tapping the selected
-row) starts it. V2.0 has no address yet, so it pulses "..." for a moment and
-returns to the menu.
+row) starts it. V2.0 goes to https://iso-v2.dominicmather.me.uk/ (its own repo). A version with
+`url: null` would instead pulse "..." for a moment and return to the menu.
 
 The level circle shows your best saved V1 progress, read from `localStorage`
 by `src/menu/summary.ts`. It is read leniently: broken or missing saves simply
@@ -46,6 +46,18 @@ Yes, it is possible, free. Things worth knowing (from GitHub's Pages docs):
   help only for tidiness (one place to group the repos). **Submodules** are not
   needed: each version is simply its own repo with its own deploy workflow.
 
-Recommendation: keep V1 under `/v1/` for now (no DNS work, saves keep working).
-When V2 is ready, give it its own repo and subdomain, and point the V2.0 row's
-`url` at it.
+Decision: V1 stays under `/v1/` (no DNS work, saves keep working). V2 has its
+own repository, `dominicmather/iso-v2.dominicmather.me.uk`, and the V2.0 row
+points at `https://iso-v2.dominicmather.me.uk/`.
+
+### One-off setup for the V2 subdomain (done on GitHub and at the DNS host)
+
+1. DNS: add a `CNAME` record, name `iso-v2`, pointing to `dominicmather.github.io`
+   (the account that owns the repo).
+2. In the V2 repo: Settings > Pages > Source "GitHub Actions" (as this repo does),
+   and set Custom domain to `iso-v2.dominicmather.me.uk`, then tick Enforce HTTPS
+   once the certificate is ready (can take a little while).
+3. Put a `CNAME` file containing that domain in the V2 site's published folder if
+   the deploy uses a branch rather than Actions.
+
+Until those are done the V2.0 row will open a "site not found" page.
