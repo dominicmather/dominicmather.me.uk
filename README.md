@@ -13,7 +13,7 @@ it. The list is in `src/menu/versions.ts`: to add a version, add one line there.
 
 The game's earlier history, including the code that used to live here, is in this
 repository's git history up to commit
-[`c8df176`](https://github.com/dominicmather/dominicmather.me.uk/commit/c8df176).
+[`e1ac7f2`](https://github.com/dominicmather/dominicmather.me.uk/commit/e1ac7f2d1a3ab92228ee976d0a7c3cf8e560a65abdeb3cba5d3d4d2ea3a7e06d).
 How the menu and the separate repositories fit together is explained in
 [docs/11-start-menu.md](docs/11-start-menu.md).
 
